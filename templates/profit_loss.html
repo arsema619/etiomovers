@@ -1,160 +1,146 @@
+{% load static %}
 <!doctype html>
 <html>
-  <head>
-    <title>Profit & Loss</title>
+<head>
+  <title>Profit & Loss — Etiomovers</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <style>
+    body{background:#f4f7fb;font-family:Arial,sans-serif}
+    .sidebar{width:240px;height:100vh;background:#111827;position:fixed;left:0;top:0;display:flex;flex-direction:column;overflow:hidden}
+    .sidebar-inner{flex:1;overflow-y:auto;padding:18px 14px 10px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}
+    .sidebar-inner::-webkit-scrollbar{width:4px}
+    .sidebar-inner::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:4px}
+    .brand{color:white;text-align:center;padding:0 0 16px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:12px}
+    .brand small{display:block;font-size:11px;font-weight:400;color:rgba(255,255,255,.45);margin-top:3px}
+    .section-label{color:rgba(255,255,255,.38);font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;padding:10px 10px 3px;margin-top:4px}
+    .sidebar-inner a{display:block;text-decoration:none;color:rgba(255,255,255,.82);padding:8px 10px;margin-bottom:2px;border-radius:7px;font-size:13px;transition:.15s}
+    .sidebar-inner a:hover{background:#2563eb;color:#fff}
+    .sidebar-footer{padding:12px 14px;border-top:1px solid rgba(255,255,255,.1)}
+    .logout-btn{width:100%;border:none;background:#ef4444;color:white;padding:9px;border-radius:7px;cursor:pointer;font-size:13px}
+    .main-content{margin-left:240px;padding:28px}
+    .month-card{background:white;padding:20px;border-radius:16px;text-align:center;display:block;text-decoration:none;color:#111;font-weight:700;transition:.2s;box-shadow:0 2px 8px rgba(0,0,0,.07)}
+    .month-card:hover{background:#2563eb;color:white;transform:translateY(-3px)}
+    .stat-card{background:white;border-radius:12px;padding:18px;box-shadow:0 2px 8px rgba(0,0,0,.06);text-align:center}
+    .profit{color:#16a34a;font-weight:800}.loss{color:#dc2626;font-weight:800}
+  </style>
+</head>
+<body>
+{% include "partials/_sidebar_admin.html" %}
 
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
+<div class="main-content">
+  <h2 class="fw-bold mb-1">Profit & Loss</h2>
+  <p class="text-muted mb-4">Select a month to see income, expenses and profit.</p>
 
-    <style>
-      body {
-        background: #f4f7fb;
-      }
+  <!-- YEAR SELECTOR -->
+  <form method="GET" class="mb-4 d-flex gap-2 align-items-end">
+    {% if selected_month %}<input type="hidden" name="month" value="{{ selected_month }}">{% endif %}
+    <div>
+      <label class="form-label fw-semibold small mb-1">Year</label>
+      <select name="year" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="2023" {% if request.GET.year == "2023" %}selected{% endif %}>2023</option>
+        <option value="2024" {% if request.GET.year == "2024" %}selected{% endif %}>2024</option>
+        <option value="2025" {% if request.GET.year == "2025" %}selected{% endif %}>2025</option>
+        <option value="2026" {% if request.GET.year == "2026" %}selected{% endif %}>2026</option>
+        <option value="2027" {% if request.GET.year == "2027" %}selected{% endif %}>2027</option>
+      </select>
+    </div>
+    {% if not selected_month %}
+    <button class="btn btn-sm btn-secondary">Select Year</button>
+    {% endif %}
+  </form>
 
-      .card-box {
-        background: white;
-        padding: 25px;
-        border-radius: 20px;
-        box-shadow: 0px 4px 15px rgba(0, 0, 0, 0.08);
-      }
+  {% if not selected_month %}
+  <!-- MONTH GRID -->
+  <div class="row g-3">
+    {% for number, name in months %}
+    <div class="col-md-3 col-6">
+      <a href="?month={{ number }}{% if request.GET.year %}&year={{ request.GET.year }}{% endif %}" class="month-card">
+        <div style="font-size:13px;color:#94a3b8;margin-bottom:4px">Month {{ number }}</div>
+        <div style="font-size:17px">{{ name }}</div>
+      </a>
+    </div>
+    {% endfor %}
+  </div>
 
-      .month-card {
-        background: white;
-        padding: 25px;
-        border-radius: 20px;
-        text-align: center;
-        display: block;
-        text-decoration: none;
-        color: black;
-        font-weight: bold;
-        transition: 0.3s;
-        box-shadow: 0px 3px 10px rgba(0, 0, 0, 0.08);
-      }
+  {% else %}
+  <!-- MONTH DETAIL -->
+  <div class="d-flex gap-2 align-items-center mb-3">
+    <a href="/profit-loss/" class="btn btn-outline-secondary btn-sm">← Back to Months</a>
+    <h4 class="mb-0 ms-2 fw-bold">{{ selected_month_name }}</h4>
+  </div>
 
-      .month-card:hover {
-        background: #2563eb;
-        color: white;
-        transform: translateY(-5px);
-      }
+  <!-- WEEK FILTERS -->
+  <div class="d-flex gap-2 mb-4 flex-wrap">
+    <a href="?month={{ selected_month }}&week=1" class="btn btn-sm {% if request.GET.week == '1' %}btn-primary{% else %}btn-outline-primary{% endif %}">Week 1 (1–7)</a>
+    <a href="?month={{ selected_month }}&week=2" class="btn btn-sm {% if request.GET.week == '2' %}btn-success{% else %}btn-outline-success{% endif %}">Week 2 (8–14)</a>
+    <a href="?month={{ selected_month }}&week=3" class="btn btn-sm {% if request.GET.week == '3' %}btn-warning{% else %}btn-outline-warning{% endif %}">Week 3 (15–21)</a>
+    <a href="?month={{ selected_month }}&week=4" class="btn btn-sm {% if request.GET.week == '4' %}btn-danger{% else %}btn-outline-danger{% endif %}">Week 4 (22+)</a>
+    <a href="?month={{ selected_month }}" class="btn btn-sm btn-outline-secondary">Full Month</a>
+  </div>
 
-      .profit {
-        color: green;
-        font-weight: bold;
-      }
-
-      .loss {
-        color: red;
-        font-weight: bold;
-      }
-
-      table {
-        background: white;
-      }
-    </style>
-  </head>
-
-  <body>
-    <div class="container mt-5">
-      <div class="card-box">
-        <h2 class="mb-4">Profit & Loss</h2>
-
-        <!-- MONTH GRID (ONLY SHOW WHEN NO MONTH SELECTED) -->
-        {% if not selected_month %}
-        <div class="row g-3">
-          {% for number, name in months %}
-          <div class="col-md-3">
-            <a href="/profit-loss/?month={{ number }}" class="month-card">
-              <h5>Month {{ number }}</h5>
-              <br />
-              {{ name }}
-            </a>
-          </div>
-          {% endfor %}
-        </div>
-        {% endif %}
-
-        <!-- MONTH DETAILS -->
-        {% if selected_month %}
-
-        <div class="row mt-4">
-          <div class="col-md-3">
-            <a
-              href="?month={{ selected_month }}&week=1"
-              class="btn btn-primary w-100"
-              >Week 1</a
-            >
-          </div>
-
-          <div class="col-md-3">
-            <a
-              href="?month={{ selected_month }}&week=2"
-              class="btn btn-success w-100"
-              >Week 2</a
-            >
-          </div>
-
-          <div class="col-md-3">
-            <a
-              href="?month={{ selected_month }}&week=3"
-              class="btn btn-warning w-100"
-              >Week 3</a
-            >
-          </div>
-
-          <div class="col-md-3">
-            <a
-              href="?month={{ selected_month }}&week=4"
-              class="btn btn-danger w-100"
-              >Week 4</a
-            >
-          </div>
-        </div>
-
-        <div class="card-box mt-4">
-          <h3 class="mb-4">
-            {{ selected_month_name }} Income / Profit Sources
-          </h3>
-
-          <table class="table table-bordered">
-            <thead>
-              <tr>
-                <th>Profit</th>
-                <th>Work</th>
-                <th>Customer</th>
-                <th>Income</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {% for booking in bookings %}
-              <tr>
-                <td>Profit {{ forloop.counter }}</td>
-                <td>Move {{ booking.id }}</td>
-                <td>{{ booking.customer_name }}</td>
-                <td>{{ booking.balance }}</td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-
-          <div class="mt-4">
-            <h4>Total Income: {{ total_income }}</h4>
-            <h4>Daily Expense: {{ daily_expense_total }}</h4>
-            <h4>Monthly Expense: {{ monthly_expense_total }}</h4>
-            <h4>Total Expense: {{ total_expense }}</h4>
-
-            {% if total_profit > 0 %}
-            <h3 class="profit">Total Profit: {{ total_profit }}</h3>
-            {% else %}
-            <h3 class="loss">Total Loss: {{ total_profit }}</h3>
-            {% endif %}
-          </div>
-        </div>
-
-        {% endif %}
+  <!-- SUMMARY CARDS -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-3">
+      <div class="stat-card">
+        <div class="text-muted small mb-1">Total Income</div>
+        <div class="fs-4 fw-bold text-success">{{ total_income|floatformat:2 }}</div>
+        <div class="text-muted small">ETB</div>
       </div>
     </div>
-  </body>
+    <div class="col-md-3">
+      <div class="stat-card">
+        <div class="text-muted small mb-1">Job Expenses</div>
+        <div class="fs-4 fw-bold text-danger">{{ daily_expense_total|floatformat:2 }}</div>
+        <div class="text-muted small">ETB</div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="stat-card">
+        <div class="text-muted small mb-1">Monthly Overheads</div>
+        <div class="fs-4 fw-bold text-warning">{{ monthly_expense_total|floatformat:2 }}</div>
+        <div class="text-muted small">ETB</div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="stat-card">
+        <div class="text-muted small mb-1">{% if total_profit >= 0 %}Net Profit{% else %}Net Loss{% endif %}</div>
+        <div class="fs-4 {% if total_profit >= 0 %}profit{% else %}loss{% endif %}">{{ total_profit|floatformat:2 }}</div>
+        <div class="text-muted small">ETB</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOOKINGS TABLE -->
+  <div class="card p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0" style="font-size:13.5px">
+        <thead class="table-dark">
+          <tr>
+            <th>#</th><th>Date</th><th>Customer</th><th>From</th><th>To</th>
+            <th>Total Price</th><th>Advance</th><th>Extra</th><th>Balance</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for booking in bookings %}
+          <tr>
+            <td>Move {{ booking.id }}</td>
+            <td>{{ booking.date }}</td>
+            <td>{{ booking.customer_name }}</td>
+            <td>{{ booking.from_location }}</td>
+            <td>{{ booking.to_location }}</td>
+            <td>{{ booking.total_price|floatformat:2 }}</td>
+            <td>{{ booking.advance|floatformat:2 }}</td>
+            <td>{{ booking.extra|floatformat:2 }}</td>
+            <td class="fw-semibold">{{ booking.balance|floatformat:2 }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="9" class="text-center text-muted py-3">No bookings this period.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+</div>
+</body>
 </html>

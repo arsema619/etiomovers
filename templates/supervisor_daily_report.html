@@ -1,0 +1,248 @@
+{% extends "workflow_base.html" %}
+{% block title %}Supervisor Daily Report | Etiomovers{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1>📅 Supervisor Daily Report</h1>
+</div>
+
+<!-- Date picker -->
+<div class="panel" style="max-width:420px">
+  <form method="get" style="display:flex;gap:10px;align-items:flex-end">
+    <div style="flex:1">
+      <label>Report Date</label>
+      <input type="date" name="date" value="{{ report_date|date:'Y-m-d' }}">
+    </div>
+    <button class="button" type="submit">View</button>
+  </form>
+</div>
+
+<!-- SUMMARY STRIP -->
+<div class="panel" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;padding:16px 20px">
+  <div style="text-align:center">
+    <div style="font-size:28px;font-weight:900;color:#2563eb">{{ bookings.count }}</div>
+    <div style="font-size:12px;color:#64748b">Scheduled</div>
+  </div>
+  <div style="text-align:center">
+    <div style="font-size:28px;font-weight:900;color:#16a34a">{{ completed_bookings.count }}</div>
+    <div style="font-size:12px;color:#64748b">Completed</div>
+  </div>
+  <div style="text-align:center">
+    <div style="font-size:28px;font-weight:900;color:#dc2626">{{ job_expense_total|floatformat:0 }}</div>
+    <div style="font-size:12px;color:#64748b">Job Expenses (ETB)</div>
+  </div>
+  <div style="text-align:center">
+    <div style="font-size:28px;font-weight:900;color:#9333ea">{{ employee_expense_total|floatformat:0 }}</div>
+    <div style="font-size:12px;color:#64748b">Emp Expenses (ETB)</div>
+  </div>
+  <div style="text-align:center">
+    <div style="font-size:28px;font-weight:900;color:#ea580c">{{ pending_review_count }}</div>
+    <div style="font-size:12px;color:#64748b">Awaiting Review</div>
+  </div>
+  <div style="text-align:center">
+    <div style="font-size:28px;font-weight:900;color:#0891b2">{{ attendance.count }}</div>
+    <div style="font-size:12px;color:#64748b">Attended</div>
+  </div>
+</div>
+
+<!-- MOVING JOBS -->
+<div class="panel">
+  <h2 style="font-size:16px;font-weight:700;margin:0 0 12px">📦 Moving Jobs — {{ report_date }}</h2>
+  <div style="overflow-x:auto">
+    <table>
+      <thead>
+        <tr><th>Customer</th><th>Route</th><th>Time</th><th>Status</th><th>Assigned Employees</th></tr>
+      </thead>
+      <tbody>
+        {% for b in bookings %}
+        <tr>
+          <td><strong>{{ b.customer_name }}</strong><br><small style="color:#64748b">{{ b.phone }}</small></td>
+          <td style="font-size:12px">{{ b.from_location }} → {{ b.to_location }}</td>
+          <td>{{ b.time }}</td>
+          <td>{% if b.status == 'Completed' %}<span style="color:#16a34a;font-weight:700">✅ Completed</span>{% else %}<span style="color:#ea580c;font-weight:700">⏳ Pending</span>{% endif %}</td>
+          <td>{% for emp in b.assigned_employees.all %}{{ emp.user.get_full_name|default:emp.user.username }}{% if not forloop.last %}, {% endif %}{% empty %}<span style="color:#94a3b8">Not assigned</span>{% endfor %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" style="color:#94a3b8;text-align:center;padding:20px">No bookings for {{ report_date }}.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- JOB EXPENSES -->
+<div class="panel">
+  <h2 style="font-size:16px;font-weight:700;margin:0 0 12px">💸 Job Expenses</h2>
+  <div style="overflow-x:auto">
+    <table>
+      <thead>
+        <tr><th>Booking</th><th>Labor</th><th>Driver</th><th>Supervisor</th><th>Packers</th><th>Stairs</th><th>Additional</th><th>Total</th></tr>
+      </thead>
+      <tbody>
+        {% for exp in job_expenses %}
+        <tr>
+          <td>{{ exp.booking.customer_name }}</td>
+          <td>{{ exp.labor|floatformat:0 }}</td>
+          <td>{{ exp.driver|floatformat:0 }}</td>
+          <td>{{ exp.supervisor|floatformat:0 }}</td>
+          <td>{{ exp.packers|floatformat:0 }}</td>
+          <td>{{ exp.stairs|floatformat:0 }}</td>
+          <td>{{ exp.additional|floatformat:0 }}</td>
+          <td><strong>{{ exp.total|floatformat:0 }} ETB</strong></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" style="color:#94a3b8;text-align:center;padding:20px">No job expenses recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ATTENDANCE -->
+<div class="panel">
+  <h2 style="font-size:16px;font-weight:700;margin:0 0 12px">🕐 Attendance</h2>
+  <div style="overflow-x:auto">
+    <table>
+      <thead>
+        <tr><th>Employee</th><th>Check In</th><th>Check Out</th><th>Notes</th></tr>
+      </thead>
+      <tbody>
+        {% for rec in attendance %}
+        <tr>
+          <td>{{ rec.employee.user.get_full_name|default:rec.employee.user.username }}</td>
+          <td>{% if rec.check_in %}<span style="color:#16a34a;font-weight:600">{{ rec.check_in|time:"H:i" }}</span>{% else %}<span style="color:#94a3b8">—</span>{% endif %}</td>
+          <td>{% if rec.check_out %}<span style="color:#374151">{{ rec.check_out|time:"H:i" }}</span>{% else %}<span style="color:#ea580c">Not out</span>{% endif %}</td>
+          <td style="font-size:12px;color:#64748b">{{ rec.notes|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" style="color:#94a3b8;text-align:center;padding:20px">No attendance records for {{ report_date }}.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- VEHICLES USED + MATERIALS (from submitted daily reports) -->
+{% for rep in daily_reports %}
+<div class="panel">
+  <h2 style="font-size:16px;font-weight:700;margin:0 0 12px">📋 Daily Report — {{ rep.supervisor.get_full_name|default:rep.supervisor.username }}</h2>
+
+  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px">
+    <div style="background:#f7f9fc;border-radius:8px;padding:10px 14px;text-align:center">
+      <div style="font-size:22px;font-weight:800;color:#16a34a">{{ rep.jobs_completed }}</div>
+      <div style="font-size:11px;color:#64748b">Jobs Completed</div>
+    </div>
+    <div style="background:#f7f9fc;border-radius:8px;padding:10px 14px;text-align:center">
+      <div style="font-size:22px;font-weight:800;color:#ea580c">{{ rep.jobs_pending }}</div>
+      <div style="font-size:11px;color:#64748b">Jobs Pending</div>
+    </div>
+    <div style="background:#f7f9fc;border-radius:8px;padding:10px 14px;text-align:center">
+      <div style="font-size:22px;font-weight:800;color:#dc2626">{{ rep.jobs_delayed }}</div>
+      <div style="font-size:11px;color:#64748b">Jobs Delayed</div>
+    </div>
+    <div style="background:#fef2f2;border-radius:8px;padding:10px 14px;text-align:center">
+      <div style="font-size:22px;font-weight:800;color:#dc2626">{{ rep.daily_expense_total|floatformat:0 }}</div>
+      <div style="font-size:11px;color:#64748b">Expense (ETB)</div>
+    </div>
+    <div style="background:#f7f9fc;border-radius:8px;padding:10px 14px;text-align:center">
+      <div style="font-size:22px;font-weight:800;color:#0891b2">{{ rep.employees_attended_count }}</div>
+      <div style="font-size:11px;color:#64748b">Attended</div>
+    </div>
+  </div>
+
+  {% if rep.employees_present %}
+  <div style="margin-bottom:10px">
+    <strong style="font-size:13px">👥 Employees Present:</strong>
+    <p style="font-size:13px;color:#374151;margin:4px 0 0;white-space:pre-wrap">{{ rep.employees_present }}</p>
+  </div>
+  {% endif %}
+
+  {% if rep.vehicles_used %}
+  <div style="margin-bottom:10px">
+    <strong style="font-size:13px">🚛 Vehicles Used:</strong>
+    <p style="font-size:13px;color:#374151;margin:4px 0 0;white-space:pre-wrap">{{ rep.vehicles_used }}</p>
+  </div>
+  {% endif %}
+
+  {% if rep.materials_used %}
+  <div style="margin-bottom:10px">
+    <strong style="font-size:13px">📦 Materials Used:</strong>
+    <p style="font-size:13px;color:#374151;margin:4px 0 0;white-space:pre-wrap">{{ rep.materials_used }}</p>
+  </div>
+  {% endif %}
+
+  {% if rep.problems_complaints %}
+  <div style="background:#fef2f2;border-radius:8px;padding:10px 14px;margin-bottom:10px">
+    <strong style="font-size:13px;color:#991b1b">⚠ Problems / Complaints:</strong>
+    <p style="font-size:13px;color:#991b1b;margin:4px 0 0;white-space:pre-wrap">{{ rep.problems_complaints }}</p>
+  </div>
+  {% endif %}
+
+  {% if rep.notes %}
+  <div>
+    <strong style="font-size:13px">📝 Notes:</strong>
+    <p style="font-size:13px;color:#374151;margin:4px 0 0;white-space:pre-wrap">{{ rep.notes }}</p>
+  </div>
+  {% endif %}
+</div>
+{% empty %}
+<div class="panel" style="color:#94a3b8;text-align:center;padding:24px">
+  No daily report submitted for {{ report_date }} yet.
+  {% if role == "supervisor" %}
+  <div style="margin-top:10px"><a href="{% url 'supervisor_report_submit' %}" class="button">Submit Today's Report</a></div>
+  {% endif %}
+</div>
+{% endfor %}
+
+<!-- EMPLOYEE EXPENSES -->
+<div class="panel">
+  <h2 style="font-size:16px;font-weight:700;margin:0 0 12px">📋 Employee Expenses</h2>
+  <div style="overflow-x:auto">
+    <table>
+      <thead>
+        <tr><th>Employee</th><th>Category</th><th>Description</th><th>Amount</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for item in employee_expenses %}
+        <tr>
+          <td>{{ item.employee.user.get_full_name|default:item.employee.user.username }}</td>
+          <td>{{ item.get_category_display }}</td>
+          <td>{{ item.description }}</td>
+          <td>{{ item.amount|floatformat:2 }} ETB</td>
+          <td>{{ item.get_status_display }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" style="color:#94a3b8;text-align:center;padding:20px">No employee expenses for {{ report_date }}.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- VEHICLE RENTALS -->
+<div class="panel">
+  <h2 style="font-size:16px;font-weight:700;margin:0 0 12px">🚗 Vehicle Rentals Active on {{ report_date }}</h2>
+  <div style="overflow-x:auto">
+    <table>
+      <thead>
+        <tr><th>Booking</th><th>Provider</th><th>Vehicle</th><th>Rental Period</th><th>Cost</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for rental in rentals %}
+        <tr>
+          <td>{{ rental.booking.customer_name }}</td>
+          <td>{{ rental.provider_name }}</td>
+          <td>{{ rental.vehicle_type }} {% if rental.vehicle_plate %}({{ rental.vehicle_plate }}){% endif %}</td>
+          <td style="font-size:12px">{{ rental.start_date }} – {{ rental.end_date }}</td>
+          <td>{{ rental.total_rental_cost|floatformat:0 }} ETB</td>
+          <td>{{ rental.get_status_display }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" style="color:#94a3b8;text-align:center;padding:20px">No active vehicle rentals.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

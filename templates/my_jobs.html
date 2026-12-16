@@ -1,0 +1,73 @@
+{% extends "workflow_base.html" %}
+{% block title %}My Assigned Jobs | Etiomovers{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1>My Assigned Jobs</h1>
+</div>
+
+{% if jobs %}
+<div class="panel" style="padding:0;overflow:hidden">
+  <table>
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Time</th>
+        <th>Customer</th>
+        <th>Customer Phone</th>
+        <th>Office Phone</th>
+        <th>From</th>
+        <th>To</th>
+        <th>Colleagues on this job</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for job in jobs %}
+      <tr style="{% if job.date == today %}background:#fef9c3;font-weight:600{% endif %}">
+        <td>
+          {{ job.date }}
+          {% if job.date == today %}
+            <span style="margin-left:6px;background:#dc2626;color:white;font-size:11px;padding:2px 7px;border-radius:10px">TODAY</span>
+          {% endif %}
+        </td>
+        <td>{{ job.time }}</td>
+        <td>{{ job.customer_name }}</td>
+        <td>{{ job.phone }}</td>
+        <td>{{ job.office_phone }}</td>
+        <td>{{ job.from_location }}</td>
+        <td>{{ job.to_location }}</td>
+        <td>
+          {% for emp in job.assigned_employees.all %}
+            {% if emp.user != request.user %}
+              <span style="display:inline-block;background:#e0f2fe;color:#0369a1;border-radius:12px;padding:2px 9px;font-size:12px;margin:2px">
+                {{ emp.user.get_full_name|default:emp.user.username }}
+              </span>
+            {% endif %}
+          {% empty %}
+            <span class="muted">—</span>
+          {% endfor %}
+        </td>
+        <td>
+          {% if job.status == 'Completed' %}
+            <span style="color:#16a34a;font-weight:700">✅ Completed</span>
+          {% elif job.status == 'Pending' %}
+            <span style="color:#ea580c;font-weight:700">⏳ Pending</span>
+          {% else %}
+            {{ job.status }}
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="panel" style="text-align:center;padding:48px 20px;color:#94a3b8">
+  <div style="font-size:48px;margin-bottom:12px">📋</div>
+  <div style="font-size:17px;font-weight:600;color:#374151;margin-bottom:6px">No jobs assigned yet</div>
+  <div style="font-size:13px">Your supervisor will assign you to upcoming bookings. Check back later.</div>
+</div>
+{% endif %}
+
+{% endblock %}

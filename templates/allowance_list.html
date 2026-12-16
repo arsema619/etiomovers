@@ -1,0 +1,25 @@
+{% extends "workflow_base.html" %}
+{% block title %}Employee Allowances | Etiomovers{% endblock %}
+{% block content %}
+<section class="panel">
+  <h1>Employee Allowances</h1>
+  <p class="help">Allowance amounts are recorded manually for now. Automatic completed-job calculations must wait until management confirms the rate per job.</p>
+  {% if can_create %}<a class="button" href="{% url 'allowance_create' %}">Record allowance</a>{% endif %}
+  <form method="get" style="max-width:320px;margin-top:18px"><label for="status">Filter status</label><select name="status" id="status"><option value="">All statuses</option><option value="pending" {% if selected_status == "pending" %}selected{% endif %}>Pending</option><option value="approved" {% if selected_status == "approved" %}selected{% endif %}>Approved</option><option value="paid" {% if selected_status == "paid" %}selected{% endif %}>Paid</option><option value="rejected" {% if selected_status == "rejected" %}selected{% endif %}>Rejected</option><option value="cancelled" {% if selected_status == "cancelled" %}selected{% endif %}>Cancelled</option></select><button type="submit">Apply filter</button></form>
+</section>
+<section class="panel">
+<table><thead><tr><th>Employee</th><th>Date</th><th>Period</th><th>Description</th><th>Amount (ETB)</th><th>Status</th><th>Recorded by</th>{% if can_review %}<th>Admin action</th>{% endif %}</tr></thead><tbody>
+{% for item in allowances %}
+<tr><td>{{ item.employee.user.username }}</td><td>{{ item.allowance_date }}</td><td>{{ item.period_start|default:"—" }} – {{ item.period_end|default:"—" }}</td><td>{{ item.description }}{% if item.rejection_reason %}<br><span class="muted">Reason: {{ item.rejection_reason }}</span>{% endif %}</td><td>{{ item.amount|floatformat:2 }}</td><td>{{ item.get_status_display }}</td><td>{{ item.recorded_by|default:"—" }}</td>
+{% if can_review %}<td><div class="actions">
+{% if item.status == "pending" %}
+<form method="post" action="{% url 'allowance_action' item.id %}" class="inline">{% csrf_token %}<input type="hidden" name="action" value="approve"><button class="success" type="submit">Approve</button></form>
+<form method="post" action="{% url 'allowance_action' item.id %}" class="inline" onsubmit="return confirm('Reject this allowance?');">{% csrf_token %}<input type="hidden" name="action" value="reject"><input name="reason" placeholder="Rejection reason" required><button class="danger" type="submit">Reject</button></form>
+{% elif item.status == "approved" %}
+<form method="post" action="{% url 'allowance_action' item.id %}" class="inline">{% csrf_token %}<input type="hidden" name="action" value="paid"><button class="success" type="submit">Mark paid</button></form>
+{% endif %}
+</div></td>{% endif %}</tr>
+{% empty %}<tr><td colspan="8" class="muted">No allowance records found.</td></tr>{% endfor %}
+</tbody></table>
+</section>
+{% endblock %}

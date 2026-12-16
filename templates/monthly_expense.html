@@ -1,118 +1,108 @@
+{% load static %}
 <!doctype html>
 <html>
-  <head>
-    <title>Monthly Expense</title>
+<head>
+  <title>Monthly Expense — Etiomovers</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <style>
+    body{background:#f4f7fb;font-family:Arial,sans-serif}
+    .sidebar{width:240px;height:100vh;background:#111827;position:fixed;left:0;top:0;padding:20px 16px;overflow-y:auto}
+    .sidebar .brand{color:white;font-size:16px;font-weight:700;text-align:center;padding:8px 0 20px;border-bottom:1px solid rgba(255,255,255,.1);margin-bottom:12px}
+    .sidebar a{display:block;text-decoration:none;color:rgba(255,255,255,.85);padding:9px 12px;margin-bottom:4px;border-radius:7px;font-size:13.5px}
+    .sidebar a:hover{background:#2563eb;color:white}
+    .logout-btn{width:100%;border:none;background:#ef4444;color:white;padding:9px;border-radius:7px;margin-top:16px;cursor:pointer}
+    .main-content{margin-left:256px;padding:28px}
+  </style>
+</head>
+<body>
+<div class="sidebar">
+  <div class="brand">🚛 Etiomovers</div>
+  <a href="/admin-dashboard/">🏠 Dashboard</a>
+  <a href="/monthly-expense/">📊 Add Monthly Expense</a>
+  <a href="/monthly-expense-report/">📋 Monthly Report</a>
+  <a href="/reports/">📈 Reports</a>
+  <form method="POST" action="/logout/">{% csrf_token %}
+    <button class="logout-btn">🚪 Logout</button>
+  </form>
+</div>
 
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
+<div class="main-content">
+  {% if messages %}{% for m in messages %}<div class="alert alert-info">{{ m }}</div>{% endfor %}{% endif %}
 
-    <style>
-      body {
-        background: #f5f7fb;
-      }
-
-      .card-box {
-        background: white;
-        padding: 30px;
-        border-radius: 20px;
-        box-shadow: 0px 4px 15px rgba(0, 0, 0, 0.08);
-      }
-
-      input,
-      select {
-        height: 50px;
-        border-radius: 12px !important;
-      }
-
-      button {
-        height: 50px;
-        border-radius: 12px !important;
-        font-weight: bold;
-      }
-    </style>
-  </head>
-
-  <body>
-    <div class="container mt-5">
-      <div class="card-box">
-        <h2 class="mb-4">Monthly Expense</h2>
-
-        <form method="POST">
-          {% csrf_token %}
-
-          <select name="month" class="form-control mb-3">
-            <option value="1">Month 1 - January</option>
-
-            <option value="2">Month 2 - February</option>
-
-            <option value="3">Month 3 - March</option>
-
-            <option value="4">Month 4 - April</option>
-
-            <option value="5">Month 5 - May</option>
-
-            <option value="6">Month 6 - June</option>
-
-            <option value="7">Month 7 - July</option>
-
-            <option value="8">Month 8 - August</option>
-
-            <option value="9">Month 9 - September</option>
-
-            <option value="10">Month 10 - October</option>
-
-            <option value="11">Month 11 - November</option>
-
-            <option value="12">Month 12 - December</option>
+  <h2 class="fw-bold mb-4">Add Monthly Expense</h2>
+  <div class="card p-4" style="max-width:600px">
+    <form method="POST">
+      {% csrf_token %}
+      <div class="row g-3">
+        <div class="col-12">
+          <label class="form-label fw-semibold">Month *</label>
+          <select name="month" class="form-select" required>
+            <option value="1">January</option><option value="2">February</option>
+            <option value="3">March</option><option value="4">April</option>
+            <option value="5">May</option><option value="6">June</option>
+            <option value="7">July</option><option value="8">August</option>
+            <option value="9">September</option><option value="10">October</option>
+            <option value="11">November</option><option value="12">December</option>
           </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Fuel (ETB)</label>
+          <input type="number" name="fuel" class="form-control" value="0" min="0">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Repair (ETB)</label>
+          <input type="number" name="repair" class="form-control" value="0" min="0">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Oil (ETB)</label>
+          <input type="number" name="oil" class="form-control" value="0" min="0">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Office Rent (ETB)</label>
+          <input type="number" name="office_rent" class="form-control" value="0" min="0">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Payment (ETB)</label>
+          <input type="number" name="payment" class="form-control" value="0" min="0">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Other (ETB)</label>
+          <input type="number" name="other" class="form-control" value="0" min="0">
+        </div>
+        <div class="col-12 mt-2">
+          <button type="submit" class="btn btn-primary px-5">Save Monthly Expense</button>
+          <a href="/monthly-expense-report/" class="btn btn-secondary ms-2">Cancel</a>
+        </div>
+      </div>
+    </form>
+  </div>
 
-          <input
-            type="number"
-            name="fuel"
-            class="form-control mb-3"
-            placeholder="Fuel"
-          />
-
-          <input
-            type="number"
-            name="repair"
-            class="form-control mb-3"
-            placeholder="Repair"
-          />
-
-          <input
-            type="number"
-            name="oil"
-            class="form-control mb-3"
-            placeholder="Oil"
-          />
-
-          <input
-            type="number"
-            name="house_rent"
-            class="form-control mb-3"
-            placeholder="House Rent"
-          />
-
-          <input
-            type="number"
-            name="office_rent"
-            class="form-control mb-3"
-            placeholder="Office Rent"
-          />
-
-          <input
-            type="number"
-            name="other"
-            class="form-control mb-4"
-            placeholder="Other"
-          />
-
-          <button class="btn btn-dark w-100">Save Monthly Expense</button>
-        </form>
+  <!-- EXISTING RECORDS -->
+  {% if monthly_expenses %}
+  <div class="mt-4">
+    <h5 class="fw-bold">Existing Monthly Expenses</h5>
+    <div class="card p-0">
+      <div class="table-responsive">
+        <table class="table table-sm mb-0" style="font-size:13px">
+          <thead class="table-light">
+            <tr><th>Month</th><th>Fuel</th><th>Repair</th><th>Oil</th><th>Office Rent</th><th>Payment</th><th>Other</th><th>Total</th></tr>
+          </thead>
+          <tbody>
+            {% for item in monthly_expenses %}
+            <tr>
+              <td>{% if item.month == 1 %}January{% elif item.month == 2 %}February{% elif item.month == 3 %}March{% elif item.month == 4 %}April{% elif item.month == 5 %}May{% elif item.month == 6 %}June{% elif item.month == 7 %}July{% elif item.month == 8 %}August{% elif item.month == 9 %}September{% elif item.month == 10 %}October{% elif item.month == 11 %}November{% else %}December{% endif %}</td>
+              <td>{{ item.fuel }}</td><td>{{ item.repair }}</td><td>{{ item.oil }}</td>
+              <td>{{ item.office_rent }}</td>
+              <td>{{ item.payment }}</td><td>{{ item.other }}</td>
+              <td class="fw-bold">{{ item.total }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
       </div>
     </div>
-  </body>
+  </div>
+  {% endif %}
+</div>
+</body>
 </html>

@@ -1,0 +1,14 @@
+{% extends "workflow_base.html" %}
+{% block title %}Assign Employees | Etiomovers{% endblock %}
+{% block content %}
+<section class="panel">
+  <h1>Assign Employees to Moving Job</h1>
+  <p><strong>Customer:</strong> {{ booking.customer_name }}</p>
+  <p><strong>Moving date:</strong> {{ booking.date }} | <strong>Route:</strong> {{ booking.from_location }} → {{ booking.to_location }}</p>
+  <form method="post">{% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Save assignments</button>
+    <a class="button secondary" href="{% url 'upcoming_bookings' %}">Cancel</a>
+  </form>
+</section>
+{% endblock %}

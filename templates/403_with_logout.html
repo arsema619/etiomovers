@@ -1,0 +1,29 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Access Denied — Etiomovers</title>
+  <style>
+    body{font-family:Arial,sans-serif;background:#f4f7fb;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0}
+    .box{background:white;border-radius:16px;padding:48px;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,.1);max-width:420px}
+    .icon{font-size:52px;margin-bottom:16px}
+    h1{font-size:22px;color:#1e3a5f;margin:0 0 10px}
+    p{color:#64748b;font-size:14px;margin:0 0 24px}
+    .btn{display:inline-block;padding:10px 24px;border-radius:8px;text-decoration:none;font-size:14px;font-weight:600;cursor:pointer;border:0}
+    .back{background:#e2e8f0;color:#374151;margin-right:8px}
+    .logout{background:#ef4444;color:white}
+  </style>
+</head>
+<body>
+<div class="box">
+  <div class="icon">🚫</div>
+  <h1>Access Denied</h1>
+  <p>{{ message|default:"You do not have permission to view this page." }}</p>
+  <a href="{{ dashboard_url|default:'/employee-dashboard/' }}" class="btn back">🏠 Go to Dashboard</a>
+  <form method="POST" action="/logout/" style="display:inline">
+    {% csrf_token %}
+    <button class="btn logout" type="submit">🚪 Logout</button>
+  </form>
+</div>
+</body>
+</html>

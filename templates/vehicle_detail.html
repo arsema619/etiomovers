@@ -1,0 +1,251 @@
+{% load static %}
+<!doctype html>
+<html>
+<head>
+  <title>{{ vehicle.plate_number }} History — Etiomovers</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <style>
+    body{background:#f4f7fb;font-family:Arial,sans-serif}
+    .sidebar{width:240px;height:100vh;background:#111827;position:fixed;left:0;top:0;display:flex;flex-direction:column;overflow:hidden}
+    .sidebar-inner{flex:1;overflow-y:auto;padding:18px 14px 10px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}
+    .sidebar-inner::-webkit-scrollbar{width:4px}
+    .sidebar-inner::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:4px}
+    .brand{color:white;text-align:center;padding:0 0 16px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:12px}
+    .brand small{display:block;font-size:11px;font-weight:400;color:rgba(255,255,255,.45);margin-top:3px}
+    .section-label{color:rgba(255,255,255,.38);font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;padding:10px 10px 3px;margin-top:4px}
+    .sidebar-inner a{display:block;text-decoration:none;color:rgba(255,255,255,.82);padding:8px 10px;margin-bottom:2px;border-radius:7px;font-size:13px;transition:.15s}
+    .sidebar-inner a:hover{background:#2563eb;color:#fff}
+    .sidebar-footer{padding:12px 14px;border-top:1px solid rgba(255,255,255,.1)}
+    .logout-btn{width:100%;border:none;background:#ef4444;color:white;padding:9px;border-radius:7px;cursor:pointer;font-size:13px}
+    .main-content{margin-left:240px;padding:28px}
+    .stat-card{background:white;border-radius:12px;padding:18px;box-shadow:0 2px 8px rgba(0,0,0,.07)}
+    .section-header{font-size:16px;font-weight:700;margin:28px 0 12px;border-left:4px solid #2563eb;padding-left:10px}
+    table{font-size:13px}
+    .type-fuel{background:#dbeafe;color:#1e40af;padding:3px 8px;border-radius:12px;font-size:11px}
+    .type-oil{background:#fef9c3;color:#854d0e;padding:3px 8px;border-radius:12px;font-size:11px}
+    .type-repair{background:#fee2e2;color:#991b1b;padding:3px 8px;border-radius:12px;font-size:11px}
+    .type-service{background:#d1fae5;color:#065f46;padding:3px 8px;border-radius:12px;font-size:11px}
+    .type-other{background:#f3f4f6;color:#374151;padding:3px 8px;border-radius:12px;font-size:11px}
+  </style>
+</head>
+<body>
+{% if role == "admin" %}{% include "partials/_sidebar_admin.html" %}
+{% elif role == "supervisor" %}{% include "partials/_sidebar_supervisor.html" %}
+{% else %}{% include "partials/_sidebar_employee.html" %}{% endif %}
+
+<div class="main-content">
+  {% if messages %}{% for m in messages %}<div class="alert alert-info">{{ m }}</div>{% endfor %}{% endif %}
+
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold mb-0">{{ vehicle.plate_number }}</h2>
+      <div class="text-muted">{{ vehicle.make }} {{ vehicle.model }}{% if vehicle.year %} · {{ vehicle.year }}{% endif %}{% if vehicle.vehicle_type %} · {{ vehicle.vehicle_type }}{% endif %}</div>
+    </div>
+    <div class="d-flex gap-2">
+      {% if can_manage %}<a href="{% url 'vehicle_edit' vehicle.id %}" class="btn btn-outline-secondary btn-sm">Edit Vehicle</a>{% endif %}
+      <a href="{% url 'vehicle_list' %}" class="btn btn-outline-secondary btn-sm">← Back</a>
+    </div>
+  </div>
+
+  <!-- Summary cards -->
+  <div class="row g-3 mb-2">
+    <div class="col-md-3">
+      <div class="stat-card">
+        <div class="text-muted small">Current Odometer</div>
+        <div class="fw-bold fs-5">{{ vehicle.current_km|floatformat:0 }} km</div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="stat-card">
+        <div class="text-muted small">Total Fuel Cost</div>
+        <div class="fw-bold fs-5 text-primary">{{ total_fuel_cost|floatformat:2 }} ETB</div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="stat-card">
+        <div class="text-muted small">Total Repair Cost</div>
+        <div class="fw-bold fs-5 text-danger">{{ total_repair_cost|floatformat:2 }} ETB</div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="stat-card">
+        <div class="text-muted small">Total Vehicle Cost</div>
+        <div class="fw-bold fs-5">{{ total_fuel_cost|add:total_repair_cost|floatformat:2 }} ETB</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upcoming services -->
+  {% if upcoming_service %}
+  <div class="alert alert-warning mt-3">
+    <strong>⚠ Upcoming Service Reminders:</strong>
+    {% for s in upcoming_service %}
+      {{ s.get_repair_type_display }} due {{ s.next_service_date }}{% if s.next_service_km %} / {{ s.next_service_km|floatformat:0 }} km{% endif %}{% if not forloop.last %}, {% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- FUEL LOGS -->
+  <div class="section-header">⛽ Fuel History</div>
+
+  {% if can_manage %}
+  <div class="card p-3 mb-3">
+    <h6 class="fw-semibold mb-3">Add Fuel Log</h6>
+    <form method="POST" action="{% url 'fuel_log_create' vehicle.id %}">
+      {% csrf_token %}
+      <div class="row g-2 align-items-end">
+        <div class="col-md-2">
+          <label class="form-label small fw-semibold">Date *</label>
+          <input type="date" name="date" class="form-control form-control-sm" required>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-semibold">Odometer (km) *</label>
+          <input type="number" step="0.1" name="odometer_km" class="form-control form-control-sm" placeholder="e.g. 15230" required>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-semibold">Litres *</label>
+          <input type="number" step="0.01" name="litres" class="form-control form-control-sm" id="litresInput" placeholder="e.g. 60" min="0.1" max="500" required>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-semibold">Cost/Litre (ETB) *</label>
+          <input type="number" step="0.01" name="cost_per_litre" class="form-control form-control-sm" id="cplInput" placeholder="e.g. 95" min="0.01" required>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-semibold">Station</label>
+          <input type="text" name="fuel_station" class="form-control form-control-sm" placeholder="Optional">
+        </div>
+        <div class="col-md-2">
+          <button type="submit" class="btn btn-primary btn-sm w-100">Add Fuel</button>
+        </div>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+
+  <div class="card p-0 mb-4">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead class="table-light">
+          <tr><th>Date</th><th>Odometer (km)</th><th>Litres</th><th>Cost/L (ETB)</th><th>Total (ETB)</th><th>Station</th><th>Recorded By</th></tr>
+        </thead>
+        <tbody>
+          {% for f in fuel_logs %}
+          <tr>
+            <td>{{ f.date }}</td>
+            <td>{{ f.odometer_km|floatformat:1 }}</td>
+            <td>{{ f.litres|floatformat:2 }}</td>
+            <td>{{ f.cost_per_litre|floatformat:2 }}</td>
+            <td class="fw-semibold">{{ f.total_cost|floatformat:2 }}</td>
+            <td>{{ f.fuel_station|default:"—" }}</td>
+            <td>{{ f.recorded_by.username|default:"—" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7" class="text-center text-muted py-3">No fuel logs yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- REPAIR LOGS -->
+  <div class="section-header">🔧 Repairs & Maintenance</div>
+
+  {% if can_manage %}
+  <div class="card p-3 mb-3">
+    <h6 class="fw-semibold mb-3">Add Repair / Service Log</h6>
+    <form method="POST" action="{% url 'repair_log_create' vehicle.id %}" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="row g-2">
+        <div class="col-md-2">
+          <label class="form-label small fw-semibold">Date *</label>
+          <input type="date" name="date" class="form-control form-control-sm" required>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-semibold">Type *</label>
+          <select name="repair_type" class="form-select form-select-sm">
+            <option value="repair">Repair</option>
+            <option value="oil_change">Oil Change</option>
+            <option value="tyre">Tyre Service</option>
+            <option value="battery">Battery</option>
+            <option value="brake">Brake Service</option>
+            <option value="service">Scheduled Service</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-semibold">Odometer (km)</label>
+          <input type="number" step="0.1" name="odometer_km" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-semibold">Cost (ETB) *</label>
+          <input type="number" step="0.01" name="cost" class="form-control form-control-sm" required>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-semibold">Garage Name</label>
+          <input type="text" name="garage_name" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-semibold">Next Service Date</label>
+          <input type="date" name="next_service_date" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-semibold">Next Service (km)</label>
+          <input type="number" step="0.1" name="next_service_km" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">Description *</label>
+          <input type="text" name="description" class="form-control form-control-sm" required>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold">Receipt / Photo</label>
+          <input type="file" name="receipt" class="form-control form-control-sm" accept="image/*,.pdf">
+        </div>
+        <div class="col-md-3 d-flex align-items-end">
+          <button type="submit" class="btn btn-danger btn-sm w-100">Add Repair</button>
+        </div>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+
+  <div class="card p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead class="table-light">
+          <tr><th>Date</th><th>Type</th><th>Description</th><th>Odometer</th><th>Cost (ETB)</th><th>Garage</th><th>Next Service</th><th>Receipt</th></tr>
+        </thead>
+        <tbody>
+          {% for r in repair_logs %}
+          <tr>
+            <td>{{ r.date }}</td>
+            <td>
+              {% if r.repair_type == "fuel" %}<span class="type-fuel">Fuel</span>
+              {% elif r.repair_type == "oil_change" %}<span class="type-oil">Oil Change</span>
+              {% elif r.repair_type == "service" %}<span class="type-service">Service</span>
+              {% elif r.repair_type == "repair" %}<span class="type-repair">Repair</span>
+              {% else %}<span class="type-other">{{ r.get_repair_type_display }}</span>{% endif %}
+            </td>
+            <td>{{ r.description }}</td>
+            <td>{{ r.odometer_km|floatformat:1|default:"—" }}</td>
+            <td class="fw-semibold">{{ r.cost|floatformat:2 }}</td>
+            <td>{{ r.garage_name|default:"—" }}</td>
+            <td>
+              {% if r.next_service_date %}{{ r.next_service_date }}{% endif %}
+              {% if r.next_service_km %}<br><small class="text-muted">{{ r.next_service_km|floatformat:0 }} km</small>{% endif %}
+              {% if not r.next_service_date and not r.next_service_km %}—{% endif %}
+            </td>
+            <td>
+              {% if r.receipt %}<a href="{{ r.receipt.url }}" target="_blank" class="btn btn-outline-secondary btn-sm">View</a>
+              {% else %}—{% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="8" class="text-center text-muted py-3">No repair logs yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</body>
+</html>

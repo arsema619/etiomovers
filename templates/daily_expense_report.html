@@ -1,63 +1,106 @@
+{% load static %}
 <!doctype html>
 <html>
-  <head>
-    <title>Daily Expense Report</title>
+<head>
+  <title>Expense Report — Etiomovers</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <style>
+    body{background:#f4f7fb;font-family:Arial,sans-serif}
+    .sidebar{width:240px;height:100vh;background:#111827;position:fixed;left:0;top:0;display:flex;flex-direction:column;overflow:hidden}
+    .sidebar-inner{flex:1;overflow-y:auto;padding:18px 14px 10px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}
+    .sidebar-inner::-webkit-scrollbar{width:4px}
+    .sidebar-inner::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:4px}
+    .brand{color:white;text-align:center;padding:0 0 16px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:12px}
+    .brand small{display:block;font-size:11px;font-weight:400;color:rgba(255,255,255,.45);margin-top:3px}
+    .section-label{color:rgba(255,255,255,.38);font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;padding:10px 10px 3px;margin-top:4px}
+    .sidebar-inner a{display:block;text-decoration:none;color:rgba(255,255,255,.82);padding:8px 10px;margin-bottom:2px;border-radius:7px;font-size:13px;transition:.15s}
+    .sidebar-inner a:hover{background:#2563eb;color:#fff}
+    .sidebar-footer{padding:12px 14px;border-top:1px solid rgba(255,255,255,.1)}
+    .logout-btn{width:100%;border:none;background:#ef4444;color:white;padding:9px;border-radius:7px;cursor:pointer;font-size:13px}
+    .main-content{margin-left:240px;padding:28px}
+    table{font-size:13px}
+    tfoot td{font-weight:700;background:#f7f9fc}
+  </style>
+</head>
+<body>
+{% include "partials/_sidebar_admin.html" %}
 
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-  </head>
+<div class="main-content">
+  {% if messages %}{% for m in messages %}<div class="alert alert-info">{{ m }}</div>{% endfor %}{% endif %}
 
-  <body style="background: #f5f7fb">
-    <div class="container mt-5">
-      <div class="card shadow p-4 border-0 rounded-4">
-        <h2 class="mb-4">Daily Expense Report</h2>
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold mb-0">Daily Expense Report</h2>
+    <a href="/add-expense/" class="btn btn-primary">+ Add Expense</a>
+  </div>
 
-        <div class="table-responsive">
-          <table class="table table-bordered">
-            <thead>
-              <tr>
-                <th>Customer</th>
-                <th>Move Number</th>
-                <th>Date</th>
-                <th>Labor</th>
-                <th>Packers</th>
-                <th>Supervisor</th>
-                <th>Driver</th>
-                <th>Stairs</th>
-                <th>Derdare</th>
-                <th>Night</th>
-                <th>Long Way</th>
-                <th>Carpenter</th>
-                <th>Additional</th>
-                <th>Total</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {% for expense in expenses %}
-              <tr>
-                <td>{{ expense.booking.customer_name }}</td>
-                <td>Move {{ expense.booking.id }}</td>
-                <td>{{ expense.date }}</td>
-                <td>{{ expense.labor }}</td>
-                <td>{{ expense.packers }}</td>
-                <td>{{ expense.supervisor }}</td>
-                <td>{{ expense.driver }}</td>
-                <td>{{ expense.stairs }}</td>
-                <td>{{ expense.derdare }}</td>
-                <td>{{ expense.night }}</td>
-                <td>{{ expense.long_way }}</td>
-                <td>{{ expense.carpenter }}</td>
-                <td>{{ expense.additional }}</td>
-                <td>{{ expense.total|default:"0" }}</td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </div>
+  <div class="card p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead class="table-dark">
+          <tr>
+            <th>Date</th>
+            <th>Customer</th>
+            <th>Move #</th>
+            <th>Labor</th>
+            <th>Packers</th>
+            <th>Supervisor</th>
+            <th>Driver</th>
+            <th>Stairs</th>
+            <th>Derdare</th>
+            <th>Night</th>
+            <th>Long Way</th>
+            <th>Carpenter</th>
+            <th>Additional</th>
+            <th class="table-warning">Total</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for expense in expenses %}
+          <tr>
+            <td>{{ expense.date }}</td>
+            <td>{{ expense.booking.customer_name }}</td>
+            <td>Move {{ expense.booking.id }}</td>
+            <td>{{ expense.labor|floatformat:2 }}</td>
+            <td>{{ expense.packers|floatformat:2 }}</td>
+            <td>{{ expense.supervisor|floatformat:2 }}</td>
+            <td>{{ expense.driver|floatformat:2 }}</td>
+            <td>{{ expense.stairs|floatformat:2 }}</td>
+            <td>{{ expense.derdare }}</td>
+            <td>{{ expense.night }}</td>
+            <td>{{ expense.long_way }}</td>
+            <td>{{ expense.carpenter|floatformat:2 }}</td>
+            <td>{{ expense.additional|floatformat:2 }}</td>
+            <td class="fw-bold text-danger">{{ expense.total|floatformat:2 }}</td>
+            <td>
+              <a href="/edit-expense/{{ expense.id }}/" class="btn btn-sm btn-outline-primary">Edit</a>
+              <form method="POST" action="/delete-expense/{{ expense.id }}/" class="d-inline" onsubmit="return confirm('Delete this expense?')">
+                {% csrf_token %}
+                <button class="btn btn-sm btn-outline-danger">Delete</button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="15" class="text-center text-muted py-4">No expenses recorded yet.</td></tr>
+          {% endfor %}
+        </tbody>
+        {% if expenses %}
+        <tfoot>
+          <tr>
+            <td colspan="13" class="text-end">Grand Total:</td>
+            <td class="text-danger">
+              {% with total=0 %}
+              {% for e in expenses %}{% endfor %}
+              {{ expenses|length }} records
+              {% endwith %}
+            </td>
+            <td></td>
+          </tr>
+        </tfoot>
+        {% endif %}
+      </table>
     </div>
-  </body>
+  </div>
+</div>
+</body>
 </html>

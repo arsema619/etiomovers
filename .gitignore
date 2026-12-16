@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Django
+*.sqlite3
+*.sqlite3.backup
+db_before_*.sqlite3
+db.sqlite3.*
+staticfiles/
+media/
+
+# Environment / secrets
+.env
+*.env
+
+# IDE / OS
+.vscode/
+.idea/
+*.DS_Store
+Thumbs.db
+
+# Backup / scratch files
+*.backup
+backup_before_*/
+_batch1_extracted/
+*.zip
+data.json
+data_fixed.json
+data_utf8.json
+fix_encoding.py
+check_m.py
+check_models.ps1
+migration_output.txt
+run_django.bat
+run_migrations.ps1
+build.sh

@@ -1,0 +1,68 @@
+{% extends "workflow_base.html" %}
+{% block title %}Submit Daily Report — Etiomovers{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1>📝 Submit Daily Report — {{ today }}</h1>
+  <a href="/supervisor-dashboard/" class="button secondary">← Dashboard</a>
+</div>
+
+{% if existing %}
+<div class="panel" style="background:#edf7f0;border-left:4px solid #16a34a">
+  ✅ You already submitted a report for today. You can update it below.
+</div>
+{% endif %}
+
+<!-- REPORT FORM -->
+<div class="panel" style="max-width:750px">
+  <form method="POST" action="{% url 'supervisor_report_submit' %}">
+    {% csrf_token %}
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:4px">
+      <div>
+        <label>Jobs Completed</label>
+        <input type="number" name="jobs_completed" value="{{ existing.jobs_completed|default:today_bookings.filter.count|default:'0' }}" min="0" placeholder="0">
+      </div>
+      <div>
+        <label>Jobs Pending</label>
+        <input type="number" name="jobs_pending" value="{{ existing.jobs_pending|default:'0' }}" min="0" placeholder="0">
+      </div>
+      <div>
+        <label>Jobs Delayed</label>
+        <input type="number" name="jobs_delayed" value="{{ existing.jobs_delayed|default:'0' }}" min="0" placeholder="0">
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:4px">
+      <div>
+        <label>Total Daily Expense (ETB)
+          <span style="font-size:11px;color:#64748b;font-weight:400"> — today's job expenses: {{ expense_total|floatformat:0 }} ETB</span>
+        </label>
+        <input type="number" step="0.01" name="daily_expense_total" value="{{ existing.daily_expense_total|default:expense_total|floatformat:2 }}" min="0" placeholder="{{ expense_total|floatformat:0 }}">
+      </div>
+      <div>
+        <label>Employees Attended
+          <span style="font-size:11px;color:#64748b;font-weight:400"> — checked in today: {{ attendance_today.count }}</span>
+        </label>
+        <input type="number" name="employees_attended_count" value="{{ existing.employees_attended_count|default:attendance_today.count }}" min="0" placeholder="{{ attendance_today.count }}">
+      </div>
+    </div>
+
+    <label>Employees Present Today
+      <span style="font-size:11px;color:#64748b;font-weight:400"> (names)</span>
+    </label>
+    <textarea name="employees_present" rows="2" placeholder="Names of employees who worked today">{{ existing.employees_present }}</textarea>
+    <label>Vehicles Used</label>
+    <textarea name="vehicles_used" rows="2" placeholder="Plate numbers or descriptions of vehicles used today">{{ existing.vehicles_used }}</textarea>
+    <label>Materials Used</label>
+    <textarea name="materials_used" rows="2" placeholder="Materials or store items used today">{{ existing.materials_used }}</textarea>
+    <label>Problems / Customer Complaints</label>
+    <textarea name="problems_complaints" rows="3" placeholder="Any problems, incidents, or complaints to report">{{ existing.problems_complaints }}</textarea>
+    <label>Additional Notes / Recommendations</label>
+    <textarea name="notes" rows="3" placeholder="Any other notes or recommendations for management">{{ existing.notes }}</textarea>
+    <div style="margin-top:8px">
+      <button class="button" type="submit">{% if existing %}Update Report{% else %}Submit Report{% endif %}</button>
+    </div>
+  </form>
+</div>
+
+{% endblock %}

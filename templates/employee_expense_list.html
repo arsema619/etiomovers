@@ -1,0 +1,209 @@
+
+{% extends "workflow_base.html" %}
+
+{% block title %}Employee Expenses | Etiomovers{% endblock %}
+
+{% block content %}
+
+<section class="panel">
+
+    <h1>Employee Expenses</h1>
+
+    <p>
+        Supervisor review is required before administrator
+        approval and payment.
+    </p>
+
+    {% if can_record %}
+        <a class="button" href="{% url 'employee_expense_create' %}">
+            Record Employee Expense
+        </a>
+    {% endif %}
+
+    <form method="get" class="filters">
+
+        <div>
+            <label>Search</label>
+            <input
+                name="q"
+                value="{{ search }}"
+                placeholder="Employee or description"
+            >
+        </div>
+
+        <div>
+            <label>Status</label>
+
+            <select name="status">
+                <option value="">All</option>
+
+                {% for value, label in status_choices %}
+                    <option
+                        value="{{ value }}"
+                        {% if selected_status == value %}selected{% endif %}
+                    >
+                        {{ label }}
+                    </option>
+                {% endfor %}
+
+            </select>
+        </div>
+
+        <div>
+            <label>Date</label>
+            <input
+                type="date"
+                name="date"
+                value="{{ selected_date }}"
+            >
+        </div>
+
+        <button type="submit">Filter</button>
+
+    </form>
+
+</section>
+
+
+<section class="panel">
+
+    <div style="overflow-x:auto">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Employee</th>
+                    <th>Category</th>
+                    <th>Description</th>
+                    <th>Amount (ETB)</th>
+                    <th>Status</th>
+                    <th>Receipt</th>
+                    <th>Workflow</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for item in expenses %}
+
+                    <tr>
+
+                        <td>{{ item.expense_date }}</td>
+
+                        <td>
+                            {{ item.employee.user.get_full_name|default:item.employee.user.username }}
+                        </td>
+
+                        <td>{{ item.get_category_display }}</td>
+
+                        <td>{{ item.description }}</td>
+
+                        <td>{{ item.amount|floatformat:2 }}</td>
+
+                        <td>{{ item.get_status_display }}</td>
+
+                        <td>
+                            {% if item.receipt %}
+                                <a href="{{ item.receipt.url }}">
+                                    Open Receipt
+                                </a>
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+
+                        <td>
+
+                            {% if role == "supervisor" and item.status == "pending_review" %}
+
+                                <form
+                                    method="post"
+                                    action="{% url 'employee_expense_action' item.id %}"
+                                >
+                                    {% csrf_token %}
+
+                                    <input
+                                        type="text"
+                                        name="reason"
+                                        placeholder="Review note or rejection reason"
+                                    >
+
+                                    <button name="action" value="review">
+                                        Review
+                                    </button>
+
+                                    <button name="action" value="supervisor_reject">
+                                        Reject
+                                    </button>
+
+                                </form>
+
+                            {% elif role == "admin" and item.status == "supervisor_reviewed" %}
+
+                                <form
+                                    method="post"
+                                    action="{% url 'employee_expense_action' item.id %}"
+                                >
+                                    {% csrf_token %}
+
+                                    <input
+                                        type="text"
+                                        name="reason"
+                                        placeholder="Reason if rejecting"
+                                    >
+
+                                    <button name="action" value="approve">
+                                        Approve
+                                    </button>
+
+                                    <button name="action" value="reject">
+                                        Reject
+                                    </button>
+
+                                </form>
+
+                            {% elif role == "admin" and item.status == "approved" %}
+
+                                <form
+                                    method="post"
+                                    action="{% url 'employee_expense_action' item.id %}"
+                                >
+                                    {% csrf_token %}
+
+                                    <button name="action" value="paid">
+                                        Mark Paid
+                                    </button>
+
+                                </form>
+
+                            {% else %}
+
+                                —
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+                        <td colspan="8">
+                            No employee expenses found.
+                        </td>
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+{% endblock %}

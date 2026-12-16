@@ -23,135 +23,37 @@ from .models import Profile
 def add_booking(request):
 
     if request.method == 'POST':
+        total_price = float(request.POST.get('total_price') or 0)
+        extra = float(request.POST.get('extra') or 0)
 
         Booking.objects.create(
-
             customer_name=request.POST['customer_name'],
             phone=request.POST['phone'],
-            office_phone=request.POST['office_phone'],
+            office_phone=request.POST.get('office_phone', '0973161615'),
             from_location=request.POST['from_location'],
             to_location=request.POST['to_location'],
             time=request.POST['time'],
-
-            total_price=float(request.POST['total_price'] or 0),
-            advance=float(request.POST['advance'] or 0),
-
+            total_price=total_price,
+            advance=0,
+            extra=extra,
             date=request.POST['date'],
-
-            status='Pending'
+            status='Pending',
         )
 
+        try:
+            role = request.user.profile.role
+        except Exception:
+            role = ''
+        if role == 'admin':
+            return redirect('/admin-dashboard/')
+        elif role == 'supervisor':
+            return redirect('/supervisor-dashboard/')
         return redirect('/employee-dashboard/')
 
     return render(request, 'add_booking.html')
 
 
-def dashboard(request):
 
-    search = request.GET.get('search')
-
-    bookings = Booking.objects.all().order_by('-date')
-
-    if search:
-        bookings = bookings.filter(
-            customer_name__icontains=search
-        )
-
-    expenses = Expense.objects.all()
-
-    today = date.today()
-
-    tomorrow = today + timedelta(days=1)
-
-    yesterday = today - timedelta(days=1)
-
-    # BUSINESS RULES
-
-    todays_bookings = bookings.filter(date=today)
-
-    tomorrows_bookings = bookings.filter(date=tomorrow)
-
-    yesterdays_bookings = bookings.filter(date=yesterday)
-
-    # BOOKINGS
-
-    total_bookings = bookings.count()
-
-    todays_moves = todays_bookings.count()
-
-    completed_moves = Booking.objects.filter(
-        status__iexact='completed',
-        completed_at=today
-    ).count()
-
-    # INCOME
-
-    total_income = bookings.aggregate(
-        Sum('total_price')
-    )['total_price__sum'] or 0
-
-    # DAILY EXPENSE
-
-    daily_expense = expenses.filter(
-        date=today
-    ).aggregate(
-        Sum('total')
-    )['total__sum'] or 0
-
-    # MONTHLY EXPENSE
-
-    monthly_expense = expenses.filter(
-        date__month=today.month
-    ).aggregate(
-        Sum('total')
-    )['total__sum'] or 0
-
-    # TOTAL EXPENSE
-
-    total_expense = expenses.aggregate(
-        Sum('total')
-    )['total__sum'] or 0
-
-    # PROFIT
-
-    profit = total_income - total_expense
-
-    context = {
-
-        'bookings': bookings,
-
-        'todays_bookings': todays_bookings,
-
-        'tomorrows_bookings': tomorrows_bookings,
-
-        'yesterdays_bookings': yesterdays_bookings,
-
-        'today': today,
-
-        'tomorrow': tomorrow,
-
-        'yesterday': yesterday,
-
-        'total_bookings': total_bookings,
-
-        'todays_moves': todays_moves,
-
-        'completed_moves': completed_moves,
-
-        'daily_expense': daily_expense,
-
-        'monthly_expense': monthly_expense,
-
-        'total_income': total_income,
-
-        'total_expense': total_expense,
-
-        'profit': profit,
-
-        'search': search,
-    }
-
-    return render(request, 'index.html', context)
 
 
 
@@ -235,6 +137,15 @@ def add_expense(request):
             date=request.POST['date']
         )
 
+        # Redirect to the correct dashboard based on role
+        try:
+            role = request.user.profile.role
+        except Exception:
+            role = ''
+        if role == 'admin':
+            return redirect('/admin-dashboard/')
+        elif role == 'supervisor':
+            return redirect('/supervisor-dashboard/')
         return redirect('/employee-dashboard/')
 
     return render(
@@ -258,21 +169,24 @@ def edit_booking(request, id):
         booking.from_location = request.POST['from_location']
         booking.to_location = request.POST['to_location']
 
-        booking.total_price = float(request.POST['total_price'] or 0)
-        booking.advance = float(request.POST['advance'] or 0)
-        booking.extra = float(request.POST['extra'] or 0)
-
-        booking.balance = (
-            booking.total_price
-            + booking.extra
-            - booking.advance
-        )
+        booking.total_price = float(request.POST.get('total_price') or 0)
+        booking.extra = float(request.POST.get('extra') or 0)
+        booking.balance = booking.total_price + booking.extra
 
         booking.date = request.POST['date']
         booking.status = request.POST['status']
+        booking.office_phone = request.POST.get('office_phone', booking.office_phone)
 
         booking.save()
 
+        try:
+            role = request.user.profile.role
+        except Exception:
+            role = ''
+        if role == 'admin':
+            return redirect('/admin-dashboard/')
+        elif role == 'supervisor':
+            return redirect('/supervisor-dashboard/')
         return redirect('/employee-dashboard/')
 
     return render(
@@ -285,62 +199,143 @@ def edit_booking(request, id):
 
 @login_required
 def delete_booking(request, id):
-    booking = Booking.objects.get(id=id)
+    from django.db.models import ProtectedError
 
-    booking.delete()
+    booking = get_object_or_404(Booking, id=id)
 
+    # Which protected records still reference this booking?
+    attached = []
+    if booking.car_rentals.exists():
+        attached.append(f"{booking.car_rentals.count()} car rental record(s)")
+    try:
+        if booking.office_receipts.exists():
+            attached.append(f"{booking.office_receipts.count()} office receipt(s)")
+    except Exception:
+        pass
+
+    if attached:
+        messages.error(
+            request,
+            "Cannot delete this booking because it has "
+            + ", ".join(attached)
+            + " attached. Delete or reassign them first (Car Rentals / Office Receipts), then delete the booking."
+        )
+    else:
+        try:
+            booking.delete()
+            messages.success(request, "Booking deleted successfully.")
+        except ProtectedError:
+            messages.error(
+                request,
+                "Cannot delete this booking: other protected records reference it."
+            )
+
+    try:
+        role = request.user.profile.role
+    except Exception:
+        role = ''
+    if role == 'admin':
+        return redirect('/admin-dashboard/')
+    elif role == 'supervisor':
+        return redirect('/supervisor-dashboard/')
     return redirect('/employee-dashboard/')
 
 
 @login_required
 def reports(request):
+    # Financial reports are restricted to administrators
+    _r = getattr(getattr(request.user, 'profile', None), 'role', None)
+    if _r != 'admin':
+        messages.error(request, "Financial reports are restricted to administrators.")
+        return redirect('/supervisor-dashboard/' if _r == 'supervisor' else '/employee-dashboard/')
+
     bookings = Booking.objects.all()
     expenses = Expense.objects.all()
+    monthly_expenses = MonthlyExpense.objects.all()
 
-    total_income = bookings.aggregate(
-        Sum('total_price')
-    )['total_price__sum'] or 0
+    today = date.today()
 
-    total_expense = expenses.aggregate(
-        Sum('total')
-    )['total__sum'] or 0
+    def _income(qs):
+        return qs.aggregate(v=Sum('total_price'))['v'] or 0
 
-    completed_moves = bookings.filter(
-        status='Completed'
-    ).count()
+    def _expense(qs):
+        return qs.aggregate(v=Sum('total'))['v'] or 0
 
-    profit = total_income - total_expense
+    def _monthly(qs):
+        return qs.aggregate(v=Sum('total'))['v'] or 0
 
-    context = {
-        'total_income': total_income,
-        'total_expense': total_expense,
+    # DAILY
+    daily_income = _income(bookings.filter(date=today))
+    daily_expense = _expense(expenses.filter(date=today))
+    daily_monthly = _monthly(monthly_expenses.filter(month=today.month, year=today.year)) if hasattr(MonthlyExpense, 'year') else 0
+    daily_profit = daily_income - daily_expense
+
+    # WEEKLY
+    week_ago = today - timedelta(days=7)
+    weekly_income = _income(bookings.filter(date__gte=week_ago))
+    weekly_expense = _expense(expenses.filter(date__gte=week_ago))
+    weekly_profit = weekly_income - weekly_expense
+
+    # MONTHLY
+    monthly_income = _income(bookings.filter(date__month=today.month, date__year=today.year))
+    monthly_expense_total = _expense(expenses.filter(date__month=today.month, date__year=today.year))
+    monthly_monthly = _monthly(monthly_expenses.filter(month=today.month))
+    monthly_profit = monthly_income - monthly_expense_total - monthly_monthly
+
+    # YEARLY
+    yearly_income = _income(bookings.filter(date__year=today.year))
+    yearly_expense = _expense(expenses.filter(date__year=today.year))
+    yearly_monthly = _monthly(monthly_expenses.all())
+    yearly_profit = yearly_income - yearly_expense - yearly_monthly
+
+    completed_moves = bookings.filter(status='Completed').count()
+
+    return render(request, 'reports.html', {
+        'daily_income': daily_income,
+        'daily_expense': daily_expense,
+        'daily_profit': daily_profit,
+
+        'weekly_income': weekly_income,
+        'weekly_expense': weekly_expense,
+        'weekly_profit': weekly_profit,
+
+        'monthly_income': monthly_income,
+        'monthly_expense': monthly_expense_total + monthly_monthly,
+        'monthly_profit': monthly_profit,
+
+        'yearly_income': yearly_income,
+        'yearly_expense': yearly_expense + yearly_monthly,
+        'yearly_profit': yearly_profit,
+
         'completed_moves': completed_moves,
-        'profit': profit,
-    }
+    })
 
-    return render(request, 'reports.html', context)
-
+@login_required
 def edit_expense(request, id):
     expense = Expense.objects.get(id=id)
 
     if request.method == 'POST':
-
-        expense.labor = request.POST['labor']
-        expense.packers = request.POST['packers']
-        expense.driver = request.POST['driver']
-        expense.supervisor = request.POST['supervisor']
-        expense.additional = request.POST['additional']
-        expense.miscellaneous = request.POST['miscellaneous']
-        expense.total = request.POST['total']
+        expense.labor = float(request.POST.get('labor') or 0)
+        expense.packers = float(request.POST.get('packers') or 0)
+        expense.driver = float(request.POST.get('driver') or 0)
+        expense.supervisor = float(request.POST.get('supervisor') or 0)
+        expense.stairs = float(request.POST.get('stairs') or 0)
+        expense.derdare = int(request.POST.get('derdare') or 0)
+        expense.night = int(request.POST.get('night') or 0)
+        expense.long_way = int(request.POST.get('long_way') or 0)
+        expense.carpenter = int(request.POST.get('carpenter') or 0)
+        expense.additional = float(request.POST.get('additional') or 0)
         expense.date = request.POST['date']
-
+        expense.total = round(
+            expense.labor + expense.packers + expense.driver +
+            expense.supervisor + expense.stairs + expense.derdare +
+            expense.night + expense.long_way + expense.carpenter +
+            expense.additional, 2
+        )
         expense.save()
+        return redirect('/admin-dashboard/')
 
-        return redirect('/')
-
-    return render(request, 'edit_expense.html', {
-        'expense': expense
-    })
+    return render(request, 'edit_expense.html', {'expense': expense})
 
 
 def delete_expense(request, id):
@@ -351,129 +346,40 @@ def delete_expense(request, id):
     return redirect('/')
 
 
-@login_required
-def reports(request):
 
-    bookings = Booking.objects.all()
-    expenses = Expense.objects.all()
 
-    today = date.today()
-
-    # DAILY
-    daily_income = int (bookings.filter(
-        date=today
-    ).aggregate(
-        Sum('total_price')
-    )['total_price__sum']() ) or 0
-
-    daily_expense = int ( expenses.filter(
-        date=today
-    ).aggregate(
-        Sum('total')
-    )['total__sum'] )or 0
-
-    daily_profit = int (daily_income - daily_expense)
-
-    # WEEKLY
-    week_ago = today - timedelta(days=7)
-
-    weekly_income = int (bookings.filter(
-        date__gte=week_ago
-    ).aggregate(
-        Sum('total_price')
-    )['total_price__sum'] ) or 0
-
-    weekly_expense = int (expenses.filter(
-        date__gte=week_ago
-    ).aggregate(
-        Sum('total')
-    )['total__sum'] ) or 0
-
-    weekly_profit = int (weekly_income - weekly_expense)
-
-    # MONTHLY
-    monthly_income = int (bookings.filter(
-        date__month=today.month
-    ).aggregate(
-        Sum('total_price')
-    )['total_price__sum'] ) or 0
-
-    monthly_expense = int (expenses.filter(
-        date__month=today.month
-    ).aggregate(
-        Sum('total')
-    )['total__sum'] ) or 0
-
-    monthly_profit = int (monthly_income - monthly_expense)
-
-    # YEARLY
-    yearly_income = int (bookings.filter(
-        date__year=today.year
-    ).aggregate(
-        Sum('total_price')
-    )['total_price__sum'] )or 0
-
-    yearly_expense = int (  expenses.filter(
-        date__year=today.year
-    ).aggregate(
-        Sum('total')
-    )['total__sum']  ) or 0
-
-    yearly_profit = int (yearly_income - yearly_expense)
-
-    completed_moves = bookings.filter(
-        status='Completed'
-    ).count()
-
-    context = {
-
-        'daily_income': daily_income,
-        'daily_expense': daily_expense,
-        'daily_profit': daily_profit,
-
-        'weekly_income': weekly_income,
-        'weekly_expense': weekly_expense,
-        'weekly_profit': weekly_profit,
-
-        'monthly_income': monthly_income,
-        'monthly_expense': monthly_expense,
-        'monthly_profit': monthly_profit,
-
-        'yearly_income': yearly_income,
-        'yearly_expense': yearly_expense,
-        'yearly_profit': yearly_profit,
-
-        'completed_moves': completed_moves,
-    }
-
-    return render(request, 'reports.html', context)
 
 def upcoming_bookings(request):
 
-    bookings = Booking.objects.exclude(
-        status='Completed'
-    ).order_by('date')
-
     today = date.today()
-
     tomorrow = today + timedelta(days=1)
 
+    # Optional filter: ?status=pending, ?status=all, ?date=today
+    status_filter = request.GET.get('status', '').strip().lower()
+    date_filter = request.GET.get('date', '').strip()
+
+    bookings = Booking.objects.all().order_by('date')
+
+    if status_filter == 'pending':
+        bookings = bookings.filter(status__iexact='Pending')
+        page_title = 'Pending Bookings'
+    elif status_filter == 'today':
+        bookings = bookings.filter(date=today).exclude(status__iexact='Completed')
+        page_title = "Today's Bookings"
+    elif status_filter == 'all':
+        page_title = 'All Bookings'
+    else:
+        bookings = bookings.exclude(status__iexact='Completed')
+        page_title = 'Upcoming Bookings'
+
     context = {
-
         'bookings': bookings,
-
         'today': today,
-
         'tomorrow': tomorrow,
-
-
+        'page_title': page_title,
     }
 
-    return render(
-        request,
-        'upcoming_bookings.html',
-        context
-    )
+    return render(request, 'upcoming_bookings.html', context)
 
 
 @login_required
@@ -527,8 +433,7 @@ def add_monthly_expense(request):
 
         office_rent = int(request.POST['office_rent'] or 0)
 
-        house_rent = int(request.POST['house_rent'] or 0)
-
+        # house_rent is intentionally excluded — always saved as 0
         other = int(request.POST['other'] or 0)
 
         total = (
@@ -540,8 +445,6 @@ def add_monthly_expense(request):
             oil +
 
             office_rent +
-
-            house_rent +
 
             other
 
@@ -559,7 +462,7 @@ def add_monthly_expense(request):
 
             office_rent=office_rent,
 
-            house_rent=house_rent,
+            house_rent=0,
 
             other=other,
 
@@ -590,6 +493,12 @@ from django.db.models import Sum, F
 from .models import Booking, Expense, MonthlyExpense
 
 def profit_loss(request):
+
+    # Financial reports are restricted to administrators
+    _r = getattr(getattr(request.user, 'profile', None), 'role', None)
+    if _r != 'admin':
+        messages.error(request, "Financial reports are restricted to administrators.")
+        return redirect('/supervisor-dashboard/' if _r == 'supervisor' else '/employee-dashboard/')
 
     months = [
         (1, "January"), (2, "February"), (3, "March"),
@@ -669,6 +578,12 @@ def profit_loss(request):
 @login_required
 def profit_details(request, month):
 
+    # Financial reports are restricted to administrators
+    _r = getattr(getattr(request.user, 'profile', None), 'role', None)
+    if _r != 'admin':
+        messages.error(request, "Financial reports are restricted to administrators.")
+        return redirect('/supervisor-dashboard/' if _r == 'supervisor' else '/employee-dashboard/')
+
     from django.db.models import Sum, F
     from .models import Booking, Expense, MonthlyExpense
 
@@ -722,36 +637,18 @@ def profit_details(request, month):
     )
 
 
-from datetime import date
-from django.contrib.auth.decorators import login_required
-from django.shortcuts import render, redirect
-from .models import Booking
 
-@login_required
-def dashboard(request):
 
-    if request.user.profile.role != 'employee':
-        return redirect('/admin-dashboard/')
-
-    today = date.today()
-
-    total_bookings = Booking.objects.filter(
-        status='Pending'
-    ).count()
-
-    completed_moves = Booking.objects.filter(
-        status__iexact='completed',
-        completed_at=today
-    ).count()
-
-    return render(request, 'employee_dashboard.html', {
-        'total_bookings': total_bookings,
-        'completed_moves': completed_moves,
-    })
 
 
 @login_required
 def daily_expense_report(request):
+
+    # Financial reports are restricted to administrators
+    _r = getattr(getattr(request.user, 'profile', None), 'role', None)
+    if _r != 'admin':
+        messages.error(request, "Financial reports are restricted to administrators.")
+        return redirect('/supervisor-dashboard/' if _r == 'supervisor' else '/employee-dashboard/')
 
     expenses = Expense.objects.all().order_by('-date')
 
@@ -766,6 +663,12 @@ def daily_expense_report(request):
 
 @login_required
 def monthly_expense_report(request):
+
+    # Financial reports are restricted to administrators
+    _r = getattr(getattr(request.user, 'profile', None), 'role', None)
+    if _r != 'admin':
+        messages.error(request, "Financial reports are restricted to administrators.")
+        return redirect('/supervisor-dashboard/' if _r == 'supervisor' else '/employee-dashboard/')
 
     monthly_expenses = MonthlyExpense.objects.all()
 
@@ -784,26 +687,43 @@ def admin_dashboard(request):
     if request.user.profile.role != 'admin':
         return redirect('/employee-dashboard/')
 
-    total_bookings = Booking.objects.filter(
-        status='Pending'
-    ).count()
-
     today = date.today()
+
+    total_bookings = Booking.objects.filter(status='Pending').count()
 
     completed_moves = Booking.objects.filter(
         status__iexact='completed',
         completed_at=today
     ).count()
 
-    total_progress = Booking.objects.filter(
-        status='Completed'
-    ).count()
+    total_progress = Booking.objects.filter(status='Completed').count()
 
-    daily_expense = Expense.objects.count()
+    daily_expense = Expense.objects.filter(date=today).aggregate(
+        v=Sum('total')
+    )['v'] or 0
 
-    monthly_expense = MonthlyExpense.objects.count()
+    monthly_expense = MonthlyExpense.objects.filter(
+        month=today.month
+    ).aggregate(v=Sum('total'))['v'] or 0
 
-    profit = Booking.objects.count()
+    total_income = Booking.objects.filter(
+        date__year=today.year
+    ).aggregate(v=Sum('total_price'))['v'] or 0
+
+    total_expense_year = Expense.objects.filter(
+        date__year=today.year
+    ).aggregate(v=Sum('total'))['v'] or 0
+
+    profit = total_income - total_expense_year
+
+    from .models import OfficeReceipt, DailyCarRental
+    pending_receipts = OfficeReceipt.objects.filter(status='pending').count()
+    pending_allowances = 0
+    try:
+        from .models import EmployeeAllowance
+        pending_allowances = EmployeeAllowance.objects.filter(status='pending').count()
+    except Exception:
+        pass
 
     return render(
         request,
@@ -815,6 +735,8 @@ def admin_dashboard(request):
             'monthly_expense': monthly_expense,
             'profit': profit,
             'total_progress': total_progress,
+            'pending_receipts': pending_receipts,
+            'pending_allowances': pending_allowances,
         }
     )
 
@@ -829,8 +751,7 @@ def employee_monthly_expense(request):
 
         oil = int(request.POST['oil'] or 0)
 
-        house_rent = int(request.POST['house_rent'] or 0)
-
+        # house_rent intentionally excluded — always saved as 0
         office_rent = int(request.POST['office_rent'] or 0)
 
         payment = int(request.POST['payment'] or 0)
@@ -841,7 +762,6 @@ def employee_monthly_expense(request):
             fuel +
             repair +
             oil +
-            house_rent +
             office_rent +
             payment +
             other
@@ -857,7 +777,7 @@ def employee_monthly_expense(request):
 
             oil=oil,
 
-            house_rent=house_rent,
+            house_rent=0,
 
             office_rent=office_rent,
 
@@ -967,28 +887,57 @@ def employee_business_rule(request):
         'rule': rule
     })
 
-
 def login_view(request):
     if request.method == "POST":
-        username = request.POST.get("username")
-        password = request.POST.get("password")
+        username = request.POST.get("username", "").strip()
+        password = request.POST.get("password", "")
+        selected_role = request.POST.get("role", "")
 
-        user = authenticate(request, username=username, password=password)
+        user = authenticate(
+            request,
+            username=username,
+            password=password
+        )
 
-        if user is not None:
-            login(request, user)
+        if user is None:
+            return render(request, "home.html", {
+                "error": "Invalid username or password."
+            })
 
-            if hasattr(user, 'profile') and user.profile.role == 'admin':
-                return redirect("/admin-dashboard/")
-            else:
-                return redirect("/employee-dashboard/")
+        # Get the user's actual assigned role.
+        try:
+            actual_role = user.profile.role
+        except Profile.DoesNotExist:
+            return render(request, "home.html", {
+                "error": "Your account has no assigned role. Please contact the administrator."
+            })
+
+        # The dropdown must match the role assigned to the account.
+        if selected_role != actual_role:
+            return render(request, "home.html", {
+                "error": "The selected role does not match your account."
+            })
+
+        login(request, user)
+
+        if actual_role == "admin":
+            return redirect("/admin-dashboard/")
+
+        if actual_role == "supervisor":
+          return redirect("/supervisor-dashboard/")
+
+        
+        if actual_role == "employee":
+            return redirect("/employee-dashboard/")
+
+        from django.contrib.auth import logout
+        logout(request)
 
         return render(request, "home.html", {
-            "error": "Invalid username or password"
+            "error": "Your account role is not recognized."
         })
 
     return render(request, "home.html")
-
 
 @login_required
 def total_progress(request):
@@ -1141,41 +1090,29 @@ def employee_dashboard(request):
 
     today = date.today()
 
-    # =========================
-    # 📦 TOTAL BOOKINGS (TODAY)
-    # =========================
-    total_bookings = Booking.objects.filter(
-        date=today
-    ).count()
+    total_bookings = Booking.objects.filter(date=today).count()
 
-    # =========================
-    # ✅ COMPLETED MOVES (TODAY)
-    # =========================
     completed_moves = Booking.objects.filter(
         status__iexact='completed',
         completed_at=today
     ).count()
 
-    # =========================
-    # 💰 DAILY EXPENSE (TODAY)
-    # =========================
-    daily_expense = Expense.objects.filter(
-        date=today
-    ).aggregate(total=Sum('total'))['total'] or 0
-
-    # =========================
-    # 📊 MONTHLY EXPENSE
-    # =========================
-    monthly_expense = MonthlyExpense.objects.aggregate(
-        total=Sum('total')
-    )['total'] or 0
+    # Attendance for today
+    my_attendance = None
+    try:
+        from .models import AttendanceRecord
+        emp = request.user.employee_record
+        my_attendance = AttendanceRecord.objects.filter(
+            employee=emp, date=today
+        ).first()
+    except Exception:
+        pass
 
     return render(request, 'employee_dashboard.html', {
         'total_bookings': total_bookings,
         'completed_moves': completed_moves,
-        'daily_expense': daily_expense,
-        'monthly_expense': monthly_expense,
         'today': today,
+        'my_attendance': my_attendance,
     })
 
 
@@ -1192,12 +1129,238 @@ def get_completed_bookings(user):
 
     return qs
 
-from django.contrib.auth.models import User
-from django.http import HttpResponse
 
-def fix_user(request):
-    u = User.objects.get(username="helen")
-    u.set_password("fghIOP45@@")
-    u.save()
 
-    return HttpResponse("Password fixed")
+
+
+@login_required
+def supervisor_dashboard(request):
+    from django.http import HttpResponseForbidden
+
+    try:
+        role = request.user.profile.role
+    except Profile.DoesNotExist:
+        return HttpResponseForbidden(
+            "Your account has no assigned role."
+        )
+
+    if role != "supervisor":
+        return HttpResponseForbidden(
+            "Supervisor access only."
+        )
+
+    today = date.today()
+
+    total_bookings = Booking.objects.count()
+    pending_bookings = Booking.objects.filter(status__iexact="Pending").count()
+    completed_today = Booking.objects.filter(
+        status__iexact="Completed", completed_at=today
+    ).count()
+
+    # ETB total of today's job expenses
+    today_expenses = Expense.objects.filter(date=today).select_related("booking")
+    today_expense_total = today_expenses.aggregate(
+        v=Sum('total'))['v'] or 0
+
+    # Today's bookings detail list
+    today_bookings = Booking.objects.filter(date=today).order_by('time')
+
+    # Attendance records for today
+    from .models import AttendanceRecord, EmployeeRecord, SupervisorDailyReport
+    employee_count = EmployeeRecord.objects.filter(is_active=True).count()
+    attendance_today = AttendanceRecord.objects.filter(
+        date=today
+    ).select_related('employee__user').order_by('employee__user__username')
+
+    # Today's submitted daily report (vehicles used, materials, notes)
+    todays_report = SupervisorDailyReport.objects.filter(
+        supervisor=request.user, report_date=today
+    ).first()
+    report_submitted_today = todays_report is not None
+
+    return render(
+        request,
+        "supervisor_dashboard.html",
+        {
+            "today": today,
+            "total_bookings": total_bookings,
+            "pending_bookings": pending_bookings,
+            "completed_today": completed_today,
+            "today_expenses": today_expenses,
+            "today_expense_total": today_expense_total,
+            "today_bookings": today_bookings,
+            "attendance_today": attendance_today,
+            "employee_count": employee_count,
+            "todays_report": todays_report,
+            "report_submitted_today": report_submitted_today,
+        }
+    )
+
+
+from decimal import Decimal, InvalidOperation
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db import transaction
+from django.shortcuts import render, redirect, get_object_or_404
+from django.utils import timezone
+
+from .models import StoreItem, StockMovement
+
+
+def get_user_role(user):
+    try:
+        return user.profile.role
+    except Profile.DoesNotExist:
+        return None
+
+
+@login_required
+def store_dashboard(request, store_type):
+    if store_type not in ("normal", "car"):
+        return redirect("/employee-dashboard/")
+
+    role = get_user_role(request.user)
+
+    if role not in ("admin", "supervisor"):
+        from django.http import HttpResponseForbidden
+        return HttpResponseForbidden("Store access is not permitted.")
+
+    search = request.GET.get("search", "").strip()
+
+    items = StoreItem.objects.filter(
+        store_type=store_type,
+        is_active=True
+    ).order_by("name")
+
+    if search:
+        items = items.filter(name__icontains=search)
+
+    movements = StockMovement.objects.filter(
+        item__store_type=store_type
+    ).select_related("item", "recorded_by").order_by("-date")[:20]
+
+    return render(request, "store_dashboard.html", {
+        "store_type": store_type,
+        "store_title": (
+            "Normal Store" if store_type == "normal" else "Car Store"
+        ),
+        "items": items,
+        "movements": movements,
+        "search": search,
+        "can_manage_store": role in ("admin", "supervisor"),
+    })
+
+
+@login_required
+def add_store_item(request, store_type):
+    from django.http import HttpResponseForbidden
+
+    if get_user_role(request.user) not in ("admin", "supervisor"):
+        return HttpResponseForbidden("Only Admin or Supervisor can add items.")
+
+    if store_type not in ("normal", "car"):
+        return redirect("/employee-dashboard/")
+
+    if request.method == "POST":
+        name = request.POST.get("name", "").strip()
+        category = request.POST.get("category", "").strip()
+        unit = request.POST.get("unit", "piece").strip() or "piece"
+
+        try:
+            quantity = Decimal(request.POST.get("quantity", "0"))
+            threshold = Decimal(
+                request.POST.get("low_stock_threshold", "5")
+            )
+            if quantity < 0 or threshold < 0:
+                raise ValueError("Quantities cannot be negative.")
+        except (InvalidOperation, ValueError):
+            messages.error(request, "Enter valid non-negative quantities.")
+            return redirect(f"/store/{store_type}/")
+
+        if not name:
+            messages.error(request, "Item name is required.")
+            return redirect(f"/store/{store_type}/")
+
+        StoreItem.objects.create(
+            store_type=store_type,
+            name=name,
+            category=category,
+            unit=unit,
+            quantity=quantity,
+            low_stock_threshold=threshold,
+            description=request.POST.get("description", "").strip(),
+        )
+
+        messages.success(request, "Store item added.")
+        return redirect(f"/store/{store_type}/")
+
+    return redirect(f"/store/{store_type}/")
+
+
+@login_required
+def store_movement(request, store_type, item_id):
+    from django.http import HttpResponseForbidden
+
+    if get_user_role(request.user) not in ("admin", "supervisor"):
+        return HttpResponseForbidden("Only Admin or Supervisor can change stock.")
+
+    if store_type not in ("normal", "car"):
+        return redirect("/employee-dashboard/")
+
+    if request.method != "POST":
+        return redirect(f"/store/{store_type}/")
+
+    try:
+        quantity = Decimal(request.POST.get("quantity", "0"))
+        if quantity <= 0:
+            raise ValueError("Quantity must be greater than zero.")
+    except (InvalidOperation, ValueError):
+        messages.error(request, "Enter a valid quantity greater than zero.")
+        return redirect(f"/store/{store_type}/")
+
+    movement_type = request.POST.get("movement_type")
+    if movement_type not in ("IN", "OUT"):
+        messages.error(request, "Choose Stock Received or Stock Issued.")
+        return redirect(f"/store/{store_type}/")
+
+    reason = request.POST.get("reason", "").strip()
+
+    try:
+        with transaction.atomic():
+            item = get_object_or_404(
+                StoreItem.objects.select_for_update(),
+                pk=item_id,
+                store_type=store_type,
+                is_active=True,
+            )
+
+            if movement_type == "OUT" and item.quantity < quantity:
+                messages.error(
+                    request,
+                    f"Not enough stock. Available: {item.quantity} {item.unit}."
+                )
+                return redirect(f"/store/{store_type}/")
+
+            if movement_type == "IN":
+                item.quantity += quantity
+            else:
+                item.quantity -= quantity
+
+            item.save(update_fields=["quantity", "updated_at"])
+
+            StockMovement.objects.create(
+                item=item,
+                movement_type=movement_type,
+                quantity=quantity,
+                recorded_by=request.user,
+                reason=reason,
+                notes="",
+            )
+
+    except StoreItem.DoesNotExist:
+        messages.error(request, "That store item was not found.")
+        return redirect(f"/store/{store_type}/")
+
+    messages.success(request, "Stock movement recorded successfully.")
+    return redirect(f"/store/{store_type}/")

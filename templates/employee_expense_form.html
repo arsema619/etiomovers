@@ -1,0 +1,35 @@
+
+{% extends "workflow_base.html" %}
+
+{% block title %}Record Employee Expense | Etiomovers{% endblock %}
+
+{% block content %}
+
+<section class="panel" style="max-width:760px">
+
+    <h1>Record Employee Expense</h1>
+
+    <p>
+        The expense will first be sent for supervisor review
+        and then administrator approval.
+    </p>
+
+    <form method="post" enctype="multipart/form-data">
+
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit">
+            Save and Submit for Review
+        </button>
+
+        <a href="{% url 'employee_expense_list' %}">
+            Cancel
+        </a>
+
+    </form>
+
+</section>
+
+{% endblock %}

@@ -1,0 +1,215 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ store_title }} | Etiomovers</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f6fb;
+            color: #1e293b;
+            margin: 0;
+            padding: 24px;
+        }
+        .container { max-width: 1200px; margin: auto; }
+        .header, .panel {
+            background: white;
+            border-radius: 12px;
+            padding: 22px;
+            margin-bottom: 20px;
+            box-shadow: 0 3px 14px #0000000d;
+        }
+        h1, h2 { margin-top: 0; }
+        .links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 15px; }
+        a, button {
+            display: inline-block;
+            background: #1d4ed8;
+            color: white;
+            border: 0;
+            border-radius: 7px;
+            padding: 10px 14px;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        input, select, textarea {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 10px;
+            margin: 6px 0 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+        }
+        .low { color: #b91c1c; font-weight: bold; }
+        .success { background: #dcfce7; padding: 12px; border-radius: 7px; }
+        .error { background: #fee2e2; padding: 12px; border-radius: 7px; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 650px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+        th { background: #f8fafc; }
+        .movement-form { min-width: 230px; }
+        .secondary { background: #475569; }
+        @media (max-width: 600px) { body { padding: 10px; } }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>{{ store_title }}</h1>
+        <p>Manage inventory, stock received, stock issued, and low-stock items.</p>
+        <div class="links">
+            <a href="/store/normal/">Normal Store</a>
+            <a href="/store/car/">Car Store</a>
+            {% if request.user.profile.role == "admin" %}
+            <a class="secondary" href="/admin-dashboard/">Dashboard</a>
+            {% elif request.user.profile.role == "supervisor" %}
+            <a class="secondary" href="/supervisor-dashboard/">Dashboard</a>
+            {% else %}
+            <a class="secondary" href="/employee-dashboard/">Dashboard</a>
+            {% endif %}
+            <form method="POST" action="/logout/" style="display:inline">{% csrf_token %}<button type="submit" style="background:#ef4444;color:white;border:0;border-radius:7px;padding:10px 14px;cursor:pointer;font-size:14px">🚪 Logout</button></form>
+        </div>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="{% if message.tags == 'error' %}error{% else %}success{% endif %}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="panel">
+        <h2>Search inventory</h2>
+        <form method="get">
+            <input type="text" name="search" value="{{ search }}"
+                   placeholder="Search item name">
+            <button type="submit">Search</button>
+            <a class="secondary" href="/store/{{ store_type }}/">Clear</a>
+        </form>
+    </div>
+
+    {% if can_manage_store %}
+    <div class="panel">
+        <h2>Add inventory item</h2>
+        <form method="post" action="/store/{{ store_type }}/add-item/">
+            {% csrf_token %}
+            <div class="form-grid">
+                <div>
+                    <label>Item name *</label>
+                    <input name="name" required maxlength="150">
+                </div>
+                <div>
+                    <label>Category</label>
+                    <input name="category" maxlength="100">
+                </div>
+                <div>
+                    <label>Unit</label>
+                    <input name="unit" value="piece" maxlength="30" required>
+                </div>
+                <div>
+                    <label>Opening quantity</label>
+                    <input type="number" name="quantity" min="0" step="0.01" value="0" required>
+                </div>
+                <div>
+                    <label>Low-stock threshold</label>
+                    <input type="number" name="low_stock_threshold" min="0" step="0.01" value="5" required>
+                </div>
+            </div>
+            <label>Description</label>
+            <textarea name="description" rows="2"></textarea>
+            <button type="submit">Add Item</button>
+        </form>
+    </div>
+    {% endif %}
+
+    <div class="panel">
+        <h2>Inventory items ({{ items|length }} shown)</h2>
+        <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Category</th>
+                    <th>Quantity</th>
+                    <th>Stock status</th>
+                    {% if can_manage_store %}<th>Record movement</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+            {% for item in items %}
+                <tr>
+                    <td>
+                        <strong>{{ item.name }}</strong>
+                        {% if item.description %}<br><small>{{ item.description }}</small>{% endif %}
+                    </td>
+                    <td>{{ item.category|default:"—" }}</td>
+                    <td>{{ item.quantity }} {{ item.unit }}</td>
+                    <td>
+                        {% if item.is_low_stock %}
+                            <span class="low">Low stock</span>
+                        {% else %}
+                            In stock
+                        {% endif %}
+                    </td>
+                    {% if can_manage_store %}
+                    <td>
+                        <form class="movement-form" method="post"
+                              action="/store/{{ store_type }}/movement/{{ item.id }}/">
+                            {% csrf_token %}
+                            <select name="movement_type" required>
+                                <option value="IN">Stock received (+)</option>
+                                <option value="OUT">Stock issued (−)</option>
+                            </select>
+                            <input type="number" name="quantity" min="0.01" step="0.01"
+                                   placeholder="Quantity" required>
+                            <input name="reason" maxlength="255"
+                                   placeholder="Reason (required for clarity)">
+                            <button type="submit">Save Movement</button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="5">No items found. Add your first inventory item above.</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h2>Recent stock movements</h2>
+        <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>Date</th><th>Item</th><th>Movement</th><th>Quantity</th><th>Recorded by</th><th>Reason</th></tr>
+            </thead>
+            <tbody>
+            {% for movement in movements %}
+                <tr>
+                    <td>{{ movement.date|date:"Y-m-d H:i" }}</td>
+                    <td>{{ movement.item.name }}</td>
+                    <td>{{ movement.get_movement_type_display }}</td>
+                    <td>{{ movement.quantity }} {{ movement.item.unit }}</td>
+                    <td>{{ movement.recorded_by|default:"—" }}</td>
+                    <td>{{ movement.reason|default:"—" }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6">No stock movements recorded yet.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

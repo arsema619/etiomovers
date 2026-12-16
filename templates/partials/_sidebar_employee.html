@@ -1,0 +1,30 @@
+{% load static %}
+<div class="sidebar">
+  <div class="sidebar-inner">
+    <div class="brand">
+      <img src="{% static 'images/logo.png' %}" alt="Etiomovers" style="height:42px;width:auto;border-radius:10px;display:block;margin:0 auto 8px"/>
+      <div style="font-weight:800;letter-spacing:1px">ETIOMOVERS</div>
+      <small>Employee Panel</small>
+    </div>
+
+    <div class="section-label">Work</div>
+    <a href="/employee-dashboard/">🏠 Dashboard</a>
+    <a href="{% url 'my_jobs' %}">🗂 My Jobs</a>
+    <a href="/upcoming-bookings/">📦 Upcoming Bookings</a>
+
+    <div class="section-label">My Records</div>
+    <a href="{% url 'attendance_list' %}">🕐 My Attendance</a>
+    <a href="{% url 'allowance_list' %}">💰 My Allowances</a>
+    <a href="{% url 'employee_expense_list' %}">📋 My Expenses</a>
+
+    <div class="section-label">Info</div>
+    <a href="{% url 'vehicle_list' %}">🚛 Vehicles</a>
+    <a href="/employee-business-rule/">📜 Business Rules</a>
+  </div>
+
+  <div class="sidebar-footer">
+    <form method="POST" action="/logout/">{% csrf_token %}
+      <button class="logout-btn">🚪 Logout</button>
+    </form>
+  </div>
+</div>

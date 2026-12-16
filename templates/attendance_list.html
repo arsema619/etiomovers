@@ -1,0 +1,82 @@
+{% extends "workflow_base.html" %}
+{% block title %}Attendance — Etiomovers{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>🕐 Attendance</h1>
+  {% if role in "admin supervisor" %}
+  <a class="button" href="{% url 'attendance_manage' %}">+ Record Attendance</a>
+  {% endif %}
+</div>
+
+{% if role == "employee" and my_record is not None %}
+<div class="panel" style="background:#edf7f0;border-left:4px solid #16a34a">
+  <strong>Today — {{ today }}</strong><br>
+  {% if my_record.check_in %}Check-in: <strong>{{ my_record.check_in|time:"H:i" }}</strong>{% endif %}
+  {% if my_record.check_out %} &nbsp;|&nbsp; Check-out: <strong>{{ my_record.check_out|time:"H:i" }}</strong>{% endif %}
+</div>
+{% endif %}
+
+{% if role == "employee" and my_record is None %}
+<div class="panel" style="background:#fef9c3;border-left:4px solid #ca8a04">
+  <strong>You have not checked in today.</strong>
+  <form method="POST" action="{% url 'attendance_checkin' %}" style="display:inline">{% csrf_token %}
+    <button class="button" style="background:#16a34a;margin-left:12px">Check In Now</button>
+  </form>
+</div>
+{% endif %}
+
+{% if role == "employee" and my_record and my_record.check_in and not my_record.check_out %}
+<div class="panel" style="background:#dbeafe;border-left:4px solid #2563eb">
+  Checked in at <strong>{{ my_record.check_in|time:"H:i" }}</strong>. Ready to check out?
+  <form method="POST" action="{% url 'attendance_checkout' %}" style="display:inline">{% csrf_token %}
+    <button class="button" style="background:#dc2626;margin-left:12px">Check Out</button>
+  </form>
+</div>
+{% endif %}
+
+{% if role in "admin supervisor" %}
+<form method="GET" class="panel" style="padding:14px">
+  <div style="display:flex;gap:10px;align-items:flex-end">
+    <div>
+      <label>Date</label>
+      <input type="date" name="date" value="{{ filter_date }}">
+    </div>
+    <button class="button secondary">Filter</button>
+    <a href="{% url 'attendance_list' %}" class="button secondary">Today</a>
+  </div>
+</form>
+{% endif %}
+
+<div class="panel">
+  <table>
+    <thead>
+      <tr>
+        <th>Employee</th>
+        <th>Date</th>
+        <th>Check-In</th>
+        <th>Check-Out</th>
+        <th>Hours</th>
+        <th>Notes</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in records %}
+      <tr>
+        <td>{{ r.employee.user.get_full_name|default:r.employee.user.username }}</td>
+        <td>{{ r.date }}</td>
+        <td>{% if r.check_in %}<span style="color:#16a34a;font-weight:600">{{ r.check_in|time:"H:i" }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td>{% if r.check_out %}<span style="color:#2563eb;font-weight:600">{{ r.check_out|time:"H:i" }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td>
+          {% if r.check_in and r.check_out %}
+            <span class="muted" style="font-size:12px">recorded</span>
+          {% endif %}
+        </td>
+        <td>{{ r.notes|default:"—" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="muted">No attendance records found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
