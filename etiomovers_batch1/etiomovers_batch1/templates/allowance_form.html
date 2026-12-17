@@ -1,0 +1,13 @@
+{% extends "workflow_base.html" %}
+{% block title %}Record Allowance | Etiomovers{% endblock %}
+{% block content %}
+<section class="panel">
+  <h1>Record Employee Allowance</h1>
+  <p class="help">Enter the approved amount for the employee and the period it covers. This form does not calculate a rate automatically.</p>
+  <form method="post">{% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Save as pending</button>
+    <a class="button secondary" href="{% url 'allowance_list' %}">Cancel</a>
+  </form>
+</section>
+{% endblock %}

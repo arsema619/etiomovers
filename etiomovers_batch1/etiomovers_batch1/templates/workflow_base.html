@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Etiomovers Management{% endblock %}</title>
+  <style>
+    :root{font-family:Arial,sans-serif;color:#172033;background:#f4f6fa}
+    *{box-sizing:border-box}body{margin:0}header{background:#172b4d;color:#fff;padding:18px 5%;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+    header a{color:#fff;text-decoration:none;margin-right:14px;font-size:14px}.brand{font-weight:700;font-size:18px}
+    main{max-width:1150px;margin:28px auto;padding:0 18px}.panel{background:#fff;border:1px solid #e2e7ef;border-radius:12px;padding:22px;margin-bottom:18px;box-shadow:0 5px 20px rgba(24,39,75,.04)}
+    h1{font-size:25px;margin:0 0 18px}h2{font-size:18px;margin-top:0}p.help{color:#64748b;font-size:14px}
+    a.button,button{display:inline-block;background:#2457a7;color:white;border:0;border-radius:7px;padding:10px 14px;text-decoration:none;cursor:pointer;font-size:14px}
+    a.secondary,button.secondary{background:#e9eef7;color:#19365f}button.danger{background:#a72b36}button.success{background:#18794e}
+    input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:7px;margin:5px 0 13px;background:#fff}
+    input[type=checkbox]{width:auto;margin-right:8px}label{font-size:14px;font-weight:600}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid #e8edf4;vertical-align:top}th{background:#f7f9fc;color:#526178}
+    .filters{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;align-items:end}.messages{padding:11px 14px;background:#edf7f0;border-radius:7px;margin-bottom:12px;color:#17633d}.muted{color:#64748b}.actions{display:flex;gap:6px;flex-wrap:wrap}.inline{display:inline}
+    @media(max-width:700px){.filters{grid-template-columns:1fr}table{display:block;overflow-x:auto}header{align-items:flex-start}}
+  </style>
+</head>
+<body>
+<header>
+  <div class="brand">Etiomovers Management</div>
+  <nav>
+    {% if role == "admin" or role == "supervisor" %}
+      <a href="{% url 'employee_directory' %}">Employees</a>
+    {% endif %}
+    <a href="{% url 'allowance_list' %}">Allowances</a>
+    {% if role == "employee" %}<a href="{% url 'my_jobs' %}">My Jobs</a>{% endif %}
+    {% if role == "admin" %}<a href="/admin-dashboard/">Dashboard</a>{% elif role == "supervisor" %}<a href="/supervisor-dashboard/">Dashboard</a>{% else %}<a href="/employee-dashboard/">Dashboard</a>{% endif %}
+  </nav>
+</header>
+<main>
+  {% if messages %}
+    {% for message in messages %}<div class="messages">{{ message }}</div>{% endfor %}
+  {% endif %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

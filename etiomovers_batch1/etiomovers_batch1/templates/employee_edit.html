@@ -1,0 +1,13 @@
+{% extends "workflow_base.html" %}
+{% block title %}Edit Employee | Etiomovers{% endblock %}
+{% block content %}
+<section class="panel">
+  <h1>Edit Employee: {{ employee.user.username }}</h1>
+  <p class="help">This changes the employment record only. It does not change the user's login, password, or system role.</p>
+  <form method="post">{% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Save employee record</button>
+    <a class="button secondary" href="{% url 'employee_directory' %}">Cancel</a>
+  </form>
+</section>
+{% endblock %}

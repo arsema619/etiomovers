@@ -1,0 +1,14 @@
+{% extends "workflow_base.html" %}
+{% block title %}My Assigned Jobs | Etiomovers{% endblock %}
+{% block content %}
+<section class="panel">
+  <h1>My Assigned Moving Jobs</h1>
+  <p class="help">Only jobs assigned to your employee account are shown here.</p>
+</section>
+<section class="panel">
+<table><thead><tr><th>Date</th><th>Customer</th><th>Phone</th><th>From</th><th>To</th><th>Time</th><th>Status</th></tr></thead><tbody>
+{% for job in jobs %}<tr><td>{{ job.date }}</td><td>{{ job.customer_name }}</td><td>{{ job.phone }}</td><td>{{ job.from_location }}</td><td>{{ job.to_location }}</td><td>{{ job.time }}</td><td>{{ job.status }}</td></tr>
+{% empty %}<tr><td colspan="7" class="muted">No jobs have been assigned to your account yet.</td></tr>{% endfor %}
+</tbody></table>
+</section>
+{% endblock %}

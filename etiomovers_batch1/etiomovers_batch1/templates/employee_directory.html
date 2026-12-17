@@ -1,0 +1,21 @@
+{% extends "workflow_base.html" %}
+{% block title %}Employees | Etiomovers{% endblock %}
+{% block content %}
+<section class="panel">
+  <h1>Employee Management</h1>
+  <p class="help">Manage employment classifications and active status. User accounts and passwords are not changed here.</p>
+  <form method="get" class="filters">
+    <div><label for="q">Search employees</label><input id="q" name="q" value="{{ search }}" placeholder="Username or name"></div>
+    <div><label for="type">Employment type</label><select id="type" name="type"><option value="">All types</option><option value="permanent" {% if selected_type == "permanent" %}selected{% endif %}>Permanent</option><option value="temporary" {% if selected_type == "temporary" %}selected{% endif %}>Temporary</option><option value="undecided" {% if selected_type == "undecided" %}selected{% endif %}>Not classified</option></select></div>
+    <div><label for="status">Status</label><select id="status" name="status"><option value="">All</option><option value="active" {% if selected_status == "active" %}selected{% endif %}>Active</option><option value="inactive" {% if selected_status == "inactive" %}selected{% endif %}>Inactive</option></select></div>
+    <button type="submit">Filter</button>
+  </form>
+</section>
+<section class="panel">
+  <table><thead><tr><th>Username</th><th>Employee name</th><th>Employment type</th><th>Start date</th><th>End date</th><th>Status</th><th></th></tr></thead><tbody>
+  {% for employee in employees %}
+    <tr><td>{{ employee.user.username }}</td><td>{{ employee.user.get_full_name|default:"—" }}</td><td>{{ employee.get_employment_type_display }}</td><td>{{ employee.start_date|default:"—" }}</td><td>{{ employee.end_date|default:"—" }}</td><td>{% if employee.is_active %}Active{% else %}Inactive{% endif %}</td><td>{% if role == "admin" %}<a class="button secondary" href="{% url 'employee_edit' employee.id %}">Edit</a>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="7" class="muted">No employee records found.</td></tr>{% endfor %}
+  </tbody></table>
+</section>
+{% endblock %}

@@ -42,4 +42,3 @@ check_models.ps1
 migration_output.txt
 run_django.bat
 run_migrations.ps1
-build.sh
