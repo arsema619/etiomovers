@@ -65,7 +65,14 @@ class RoleRestrictedAdminMixin:
 # EXISTING MODELS
 # --------------------------------------------------
 
-admin.site.register(Profile)
+@admin.register(Profile)
+class ProfileAdmin(admin.ModelAdmin):
+    list_display = ('user', 'role')
+    list_filter = ('role',)
+    search_fields = ('user__username',)
+
+    fields = ('user', 'role')
+    
 admin.site.register(Booking)
 admin.site.register(Expense)
 admin.site.register(MonthlyExpense)
