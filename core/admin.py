@@ -32,16 +32,15 @@ from .models import (
 # --------------------------------------------------
 
 def user_has_role(user, *roles):
-    # Anonymous visitors must not access admin modules
     if not user.is_authenticated:
         return False
 
     if user.is_superuser:
         return True
 
-    role = Profile.objects.filter(user=user).values_list(
-        "role", flat=True
-    ).first()
+    role = Profile.objects.filter(
+        user_id=user.pk
+    ).values_list("role", flat=True).first()
 
     return role in roles
 
