@@ -113,4 +113,5 @@ urlpatterns = [
     # Documents
     path("invoice/<int:booking_id>/", document_views.proforma_invoice, name="proforma_invoice"),
     path("letterhead/", document_views.letterhead_preview, name="letterhead_preview"),
+    path('login/', views.login_view, name='login'),
 ]

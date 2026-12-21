@@ -160,3 +160,7 @@ LOGGING = {
         },
     },
 }
+
+CSRF_TRUSTED_ORIGINS = [
+    "https://etiomovers.onrender.com",
+]

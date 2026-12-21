@@ -1,5 +1,3 @@
-
-
 from django.shortcuts import render, redirect
 from .models import Booking
 from django.db.models import Sum
@@ -14,6 +12,8 @@ from .models import Booking, Expense
 from django.contrib.auth import authenticate, login
 from datetime import date
 from .models import Profile
+from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.cache import never_cache
 
 
 
@@ -887,6 +887,8 @@ def employee_business_rule(request):
         'rule': rule
     })
 
+@never_cache
+@ensure_csrf_cookie
 def login_view(request):
     if request.method == "POST":
         username = request.POST.get("username", "").strip()
