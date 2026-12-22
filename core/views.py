@@ -692,9 +692,8 @@ def admin_dashboard(request):
     total_bookings = Booking.objects.filter(status='Pending').count()
 
     completed_moves = Booking.objects.filter(
-        status__iexact='completed',
-        completed_at=today
-    ).count()
+    status__iexact='completed'
+      ).count()
 
     total_progress = Booking.objects.filter(status='Completed').count()
 
