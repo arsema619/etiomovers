@@ -1,4 +1,4 @@
-{% load static %}
+﻿{% load static %}
 <div class="sidebar">
   <div class="sidebar-inner">
     <div class="brand">
@@ -8,23 +8,27 @@
     </div>
 
     <div class="section-label">Work</div>
-    <a href="/employee-dashboard/">🏠 Dashboard</a>
-    <a href="{% url 'my_jobs' %}">🗂 My Jobs</a>
-    <a href="/upcoming-bookings/">📦 Upcoming Bookings</a>
+    <a href="/employee-dashboard/">ðŸ  Dashboard</a>
+    <a href="{% url 'my_jobs' %}">ðŸ—‚ My Jobs</a>
+    <a href="/upcoming-bookings/">ðŸ“¦ Upcoming Bookings</a>
 
-    <div class="section-label">My Records</div>
-    <a href="{% url 'attendance_list' %}">🕐 My Attendance</a>
-    <a href="{% url 'allowance_list' %}">💰 My Allowances</a>
-    <a href="{% url 'employee_expense_list' %}">📋 My Expenses</a>
+    <div class="section-label">Expenses</div>
+<a href="{% url 'employee_monthly_expense' %}">💰 Add Monthly Expense</a>
+
+<div class="section-label">My Records</div>
+    <a href="{% url 'attendance_list' %}">ðŸ• My Attendance</a>
+    <a href="{% url 'allowance_list' %}">ðŸ’° My Allowances</a>
+    <a href="{% url 'employee_expense_list' %}">ðŸ“‹ My Expenses</a>
 
     <div class="section-label">Info</div>
-    <a href="{% url 'vehicle_list' %}">🚛 Vehicles</a>
-    <a href="/employee-business-rule/">📜 Business Rules</a>
+    <a href="{% url 'vehicle_list' %}">ðŸš› Vehicles</a>
+    <a href="/employee-business-rule/">ðŸ“œ Business Rules</a>
   </div>
 
   <div class="sidebar-footer">
     <form method="POST" action="/logout/">{% csrf_token %}
-      <button class="logout-btn">🚪 Logout</button>
+      <button class="logout-btn">ðŸšª Logout</button>
     </form>
   </div>
 </div>
+
