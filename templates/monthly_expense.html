@@ -1,108 +1,237 @@
+
 {% load static %}
-<!doctype html>
-<html>
+<!DOCTYPE html>
+<html lang="en">
 <head>
-  <title>Monthly Expense — Etiomovers</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
-  <style>
-    body{background:#f4f7fb;font-family:Arial,sans-serif}
-    .sidebar{width:240px;height:100vh;background:#111827;position:fixed;left:0;top:0;padding:20px 16px;overflow-y:auto}
-    .sidebar .brand{color:white;font-size:16px;font-weight:700;text-align:center;padding:8px 0 20px;border-bottom:1px solid rgba(255,255,255,.1);margin-bottom:12px}
-    .sidebar a{display:block;text-decoration:none;color:rgba(255,255,255,.85);padding:9px 12px;margin-bottom:4px;border-radius:7px;font-size:13.5px}
-    .sidebar a:hover{background:#2563eb;color:white}
-    .logout-btn{width:100%;border:none;background:#ef4444;color:white;padding:9px;border-radius:7px;margin-top:16px;cursor:pointer}
-    .main-content{margin-left:256px;padding:28px}
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Monthly Expense - Etiomovers</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            background: #f4f6fa;
+            font-family: Arial, sans-serif;
+        }
+
+        .main-content {
+            margin-left: 250px;
+            padding: 30px;
+        }
+
+        .expense-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,.06);
+            margin-bottom: 25px;
+        }
+
+        .form-control, .form-select {
+            min-height: 44px;
+        }
+
+        .total-field {
+            background: #edf2f7;
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        .table-responsive {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                margin-left: 0;
+                padding: 15px;
+            }
+        }
+    </style>
 </head>
+
 <body>
-<div class="sidebar">
-  <div class="brand">🚛 Etiomovers</div>
-  <a href="/admin-dashboard/">🏠 Dashboard</a>
-  <a href="/monthly-expense/">📊 Add Monthly Expense</a>
-  <a href="/monthly-expense-report/">📋 Monthly Report</a>
-  <a href="/reports/">📈 Reports</a>
-  <form method="POST" action="/logout/">{% csrf_token %}
-    <button class="logout-btn">🚪 Logout</button>
-  </form>
-</div>
+
+{% include "partials/_sidebar_admin.html" %}
 
 <div class="main-content">
-  {% if messages %}{% for m in messages %}<div class="alert alert-info">{{ m }}</div>{% endfor %}{% endif %}
 
-  <h2 class="fw-bold mb-4">Add Monthly Expense</h2>
-  <div class="card p-4" style="max-width:600px">
-    <form method="POST">
-      {% csrf_token %}
-      <div class="row g-3">
-        <div class="col-12">
-          <label class="form-label fw-semibold">Month *</label>
-          <select name="month" class="form-select" required>
-            <option value="1">January</option><option value="2">February</option>
-            <option value="3">March</option><option value="4">April</option>
-            <option value="5">May</option><option value="6">June</option>
-            <option value="7">July</option><option value="8">August</option>
-            <option value="9">September</option><option value="10">October</option>
-            <option value="11">November</option><option value="12">December</option>
-          </select>
-        </div>
-        <div class="col-md-4">
-          <label class="form-label fw-semibold">Fuel (ETB)</label>
-          <input type="number" name="fuel" class="form-control" value="0" min="0">
-        </div>
-        <div class="col-md-4">
-          <label class="form-label fw-semibold">Repair (ETB)</label>
-          <input type="number" name="repair" class="form-control" value="0" min="0">
-        </div>
-        <div class="col-md-4">
-          <label class="form-label fw-semibold">Oil (ETB)</label>
-          <input type="number" name="oil" class="form-control" value="0" min="0">
-        </div>
-        <div class="col-md-4">
-          <label class="form-label fw-semibold">Office Rent (ETB)</label>
-          <input type="number" name="office_rent" class="form-control" value="0" min="0">
-        </div>
-        <div class="col-md-4">
-          <label class="form-label fw-semibold">Payment (ETB)</label>
-          <input type="number" name="payment" class="form-control" value="0" min="0">
-        </div>
-        <div class="col-md-4">
-          <label class="form-label fw-semibold">Other (ETB)</label>
-          <input type="number" name="other" class="form-control" value="0" min="0">
-        </div>
-        <div class="col-12 mt-2">
-          <button type="submit" class="btn btn-primary px-5">Save Monthly Expense</button>
-          <a href="/monthly-expense-report/" class="btn btn-secondary ms-2">Cancel</a>
-        </div>
-      </div>
-    </form>
-  </div>
+    <h2 class="mb-2">Monthly Expense Management</h2>
+    <p class="text-muted mb-4">
+        Add monthly expenses and review records submitted by employees and supervisors.
+    </p>
 
-  <!-- EXISTING RECORDS -->
-  {% if monthly_expenses %}
-  <div class="mt-4">
-    <h5 class="fw-bold">Existing Monthly Expenses</h5>
-    <div class="card p-0">
-      <div class="table-responsive">
-        <table class="table table-sm mb-0" style="font-size:13px">
-          <thead class="table-light">
-            <tr><th>Month</th><th>Fuel</th><th>Repair</th><th>Oil</th><th>Office Rent</th><th>Payment</th><th>Other</th><th>Total</th></tr>
-          </thead>
-          <tbody>
-            {% for item in monthly_expenses %}
-            <tr>
-              <td>{% if item.month == 1 %}January{% elif item.month == 2 %}February{% elif item.month == 3 %}March{% elif item.month == 4 %}April{% elif item.month == 5 %}May{% elif item.month == 6 %}June{% elif item.month == 7 %}July{% elif item.month == 8 %}August{% elif item.month == 9 %}September{% elif item.month == 10 %}October{% elif item.month == 11 %}November{% else %}December{% endif %}</td>
-              <td>{{ item.fuel }}</td><td>{{ item.repair }}</td><td>{{ item.oil }}</td>
-              <td>{{ item.office_rent }}</td>
-              <td>{{ item.payment }}</td><td>{{ item.other }}</td>
-              <td class="fw-bold">{{ item.total }}</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-info">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="expense-card">
+        <h4 class="mb-4">Add Monthly Expense</h4>
+
+        <form method="POST">
+            {% csrf_token %}
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Month</label>
+                    <select name="month" class="form-select" required>
+                        <option value="">Choose month</option>
+                        <option value="1">January</option>
+                        <option value="2">February</option>
+                        <option value="3">March</option>
+                        <option value="4">April</option>
+                        <option value="5">May</option>
+                        <option value="6">June</option>
+                        <option value="7">July</option>
+                        <option value="8">August</option>
+                        <option value="9">September</option>
+                        <option value="10">October</option>
+                        <option value="11">November</option>
+                        <option value="12">December</option>
+                    </select>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Year</label>
+                    <input type="number" name="year" class="form-control"
+                           min="2000" max="2100" value="{% now 'Y' %}" required>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Fuel</label>
+                    <input type="number" name="fuel" id="fuel" class="form-control expense-input" min="0" step="1" value="0">
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Repair</label>
+                    <input type="number" name="repair" id="repair" class="form-control expense-input" min="0" step="1" value="0">
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Oil</label>
+                    <input type="number" name="oil" id="oil" class="form-control expense-input" min="0" step="1" value="0">
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Office Rent</label>
+                    <input type="number" name="office_rent" id="office_rent" class="form-control expense-input" min="0" step="1" value="0">
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Payment</label>
+                    <input type="number" name="payment" id="payment" class="form-control expense-input" min="0" step="0.01" value="0">
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Other</label>
+                    <input type="number" name="other" id="other" class="form-control expense-input" min="0" step="1" value="0">
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label">Total Expense</label>
+                <input type="number" id="totalExpense" class="form-control total-field" value="0" readonly>
+            </div>
+
+            <button type="submit" class="btn btn-dark px-4">
+                Save Monthly Expense
+            </button>
+        </form>
     </div>
-  </div>
-  {% endif %}
+
+    <div class="expense-card">
+        <h4 class="mb-3">All Monthly Expense Records</h4>
+
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Year</th>
+                        <th>Month</th>
+                        <th>Fuel</th>
+                        <th>Repair</th>
+                        <th>Oil</th>
+                        <th>Office Rent</th>
+                        <th>Payment</th>
+                        <th>Other</th>
+                        <th>Total Expense</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for item in monthly_expenses %}
+                    <tr>
+                        <td>
+                            {% if item.year %}
+                                {{ item.year }}
+                            {% else %}
+                                Not recorded
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if item.month == 1 %}January
+                            {% elif item.month == 2 %}February
+                            {% elif item.month == 3 %}March
+                            {% elif item.month == 4 %}April
+                            {% elif item.month == 5 %}May
+                            {% elif item.month == 6 %}June
+                            {% elif item.month == 7 %}July
+                            {% elif item.month == 8 %}August
+                            {% elif item.month == 9 %}September
+                            {% elif item.month == 10 %}October
+                            {% elif item.month == 11 %}November
+                            {% elif item.month == 12 %}December
+                            {% else %}Unknown{% endif %}
+                        </td>
+
+                        <td>{{ item.fuel }}</td>
+                        <td>{{ item.repair }}</td>
+                        <td>{{ item.oil }}</td>
+                        <td>{{ item.office_rent }}</td>
+                        <td>{{ item.payment }}</td>
+                        <td>{{ item.other }}</td>
+                        <td><strong>{{ item.total }}</strong></td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="text-center text-muted py-4">
+                            No monthly expense records found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
 </div>
+
+<script>
+    const expenseInputs = document.querySelectorAll('.expense-input');
+
+    function calculateTotal() {
+        let total = 0;
+
+        expenseInputs.forEach(input => {
+            total += Number(input.value) || 0;
+        });
+
+        document.getElementById('totalExpense').value = total.toFixed(2);
+    }
+
+    expenseInputs.forEach(input => {
+        input.addEventListener('input', calculateTotal);
+    });
+
+    calculateTotal();
+</script>
+
 </body>
 </html>

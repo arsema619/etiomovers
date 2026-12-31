@@ -418,74 +418,57 @@ def business_rule(request):
     })
 
 
+
 @login_required
 def add_monthly_expense(request):
-
     from .models import MonthlyExpense
 
-    if request.method == 'POST':
+    role = getattr(getattr(request.user, 'profile', None), 'role', None)
 
-        fuel = int(request.POST['fuel'] or 0)
-
-        repair = int(request.POST['repair'] or 0)
-
-        oil = int(request.POST['oil'] or 0)
-
-        office_rent = int(request.POST['office_rent'] or 0)
-
-        # house_rent is intentionally excluded — always saved as 0
-        other = int(request.POST['other'] or 0)
-
-        total = (
-
-            fuel +
-
-            repair +
-
-            oil +
-
-            office_rent +
-
-            other
-
+    if role != 'admin':
+        messages.error(request, "Only administrators can access this page.")
+        return redirect(
+            '/supervisor-dashboard/' if role == 'supervisor'
+            else '/employee-dashboard/'
         )
+
+    if request.method == 'POST':
+        month = int(request.POST['month'])
+        year = int(request.POST['year'])
+
+        fuel = int(request.POST.get('fuel') or 0)
+        repair = int(request.POST.get('repair') or 0)
+        oil = int(request.POST.get('oil') or 0)
+        office_rent = int(request.POST.get('office_rent') or 0)
+        payment = float(request.POST.get('payment') or 0)
+        other = int(request.POST.get('other') or 0)
+
+        total = fuel + repair + oil + office_rent + payment + other
 
         MonthlyExpense.objects.create(
-
-            month=int(request.POST['month']),
-
+            month=month,
+            year=year,
             fuel=fuel,
-
             repair=repair,
-
             oil=oil,
-
             office_rent=office_rent,
-
             house_rent=0,
-
+            payment=payment,
             other=other,
-
             total=total,
-
         )
 
+        messages.success(request, "Monthly expense saved successfully.")
         return redirect('/monthly-expense/')
 
-    monthly_expenses = MonthlyExpense.objects.all()
-
-    return render(
-
-        request,
-
-        'monthly_expense.html',
-
-        {
-
-            'monthly_expenses': monthly_expenses
-
-        }
+    monthly_expenses = MonthlyExpense.objects.all().order_by(
+        '-year', '-month', '-id'
     )
+
+    return render(request, 'monthly_expense.html', {
+        'monthly_expenses': monthly_expenses
+    })
+
 
 
 from django.shortcuts import render
@@ -666,11 +649,17 @@ def monthly_expense_report(request):
 
     # Financial reports are restricted to administrators
     _r = getattr(getattr(request.user, 'profile', None), 'role', None)
+
     if _r != 'admin':
         messages.error(request, "Financial reports are restricted to administrators.")
-        return redirect('/supervisor-dashboard/' if _r == 'supervisor' else '/employee-dashboard/')
+        return redirect(
+            '/supervisor-dashboard/' if _r == 'supervisor'
+            else '/employee-dashboard/'
+        )
 
-    monthly_expenses = MonthlyExpense.objects.all()
+    monthly_expenses = MonthlyExpense.objects.all().order_by(
+        '-year', '-month', '-id'
+    )
 
     return render(
         request,
@@ -741,58 +730,48 @@ def admin_dashboard(request):
 
 @login_required
 def employee_monthly_expense(request):
+    from .models import MonthlyExpense
+
+    role = getattr(getattr(request.user, 'profile', None), 'role', None)
+
+    if role not in ('employee', 'supervisor'):
+        messages.error(request, "This page is for employees and supervisors.")
+        return redirect('/admin-dashboard/')
 
     if request.method == 'POST':
+        month = int(request.POST['month'])
+        year = int(request.POST['year'])
 
-        fuel = int(request.POST['fuel'] or 0)
+        fuel = int(request.POST.get('fuel') or 0)
+        repair = int(request.POST.get('repair') or 0)
+        oil = int(request.POST.get('oil') or 0)
+        office_rent = int(request.POST.get('office_rent') or 0)
+        payment = float(request.POST.get('payment') or 0)
+        other = int(request.POST.get('other') or 0)
 
-        repair = int(request.POST['repair'] or 0)
-
-        oil = int(request.POST['oil'] or 0)
-
-        # house_rent intentionally excluded — always saved as 0
-        office_rent = int(request.POST['office_rent'] or 0)
-
-        payment = int(request.POST['payment'] or 0)
-
-        other = int(request.POST['other'] or 0)
-
-        total = (
-            fuel +
-            repair +
-            oil +
-            office_rent +
-            payment +
-            other
-        )
+        total = fuel + repair + oil + office_rent + payment + other
 
         MonthlyExpense.objects.create(
-
-            month=int(request.POST['month']),
-
+            month=month,
+            year=year,
             fuel=fuel,
-
             repair=repair,
-
             oil=oil,
-
-            house_rent=0,
-
             office_rent=office_rent,
-
+            house_rent=0,
             payment=payment,
-
             other=other,
-
             total=total,
         )
 
+        messages.success(request, "Monthly expense submitted successfully.")
+
+        if role == 'supervisor':
+            return redirect('/supervisor-dashboard/')
+
         return redirect('/employee-dashboard/')
 
-    return render(
-        request,
-        'employee_monthly_expense.html'
-    )
+    return render(request, 'employee_monthly_expense.html')
 
 
 

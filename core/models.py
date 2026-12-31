@@ -109,6 +109,7 @@ class Expense(models.Model):
 class MonthlyExpense(models.Model):
 
     month = models.IntegerField()
+    year = models.PositiveIntegerField(null=True, blank=True) 
 
     fuel = models.IntegerField(default=0)
     repair = models.IntegerField(default=0)
